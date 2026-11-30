@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { dropAndRecreateDatabaseDev } from '../database/client';
@@ -30,6 +31,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
 }) => {
   const { cuentaId, perfilDocente, recargarPerfil, cerrarSesion } = useAuth();
   const { themeMode, setThemeMode, isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   // Vista actual del menú lateral
   const [vistaActual, setVistaActual] = useState<'menu' | 'perfil' | 'apariencia' | 'sincronizacion'>('menu');
@@ -135,14 +137,21 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
     ]);
   };
 
+  const paddingTopSeguro = Math.max(insets.top + 12, 24);
+  const paddingBottomSeguro = Math.max(insets.bottom + 12, 24);
+
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <SafeAreaView style={styles.overlay} edges={['top', 'bottom', 'left', 'right']}>
         {/* Panel lateral izquierdo (desliza desde la izquierda) */}
         <View
           style={[
             styles.contenedorMenu,
-            { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' },
+            {
+              backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
+              paddingTop: paddingTopSeguro,
+              paddingBottom: paddingBottomSeguro,
+            },
           ]}
         >
           {/* ENCABEZADO */}
@@ -381,7 +390,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
 
         {/* Fondo táctil para cerrar al pulsar fuera */}
         <TouchableOpacity style={styles.fondoTectil} activeOpacity={1} onPress={onClose} />
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 };
@@ -401,8 +410,6 @@ const styles = StyleSheet.create({
     maxWidth: 390,
     height: '100%',
     paddingHorizontal: 16,
-    paddingTop: 45,
-    paddingBottom: 24,
     elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 2, height: 0 },

@@ -1,10 +1,13 @@
+import {
+  PlayfairDisplay_900Black_Italic,
+  useFonts,
+} from '@expo-google-fonts/playfair-display';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
   Alert,
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -13,7 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { comprimirImagen } from '../../utils/imagenes';
 
@@ -52,6 +55,8 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   onGuardar,
 }) => {
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [fuenteCargada] = useFonts({ PlayfairDisplay_900Black_Italic });
 
   const [nombreActividad, setNombreActividad] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -163,10 +168,26 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: Math.max(insets.top, 12),
+              paddingBottom: Math.max(insets.bottom, 24) + 12,
+            },
+          ]}
         >
           {/* CABECERA */}
-          <Text style={[styles.tituloModal, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+          <Text
+            style={[
+              styles.tituloModal,
+              {
+                color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                fontFamily: fuenteCargada
+                  ? 'PlayfairDisplay_900Black_Italic'
+                  : undefined,
+              },
+            ]}
+          >
             {titulo}
           </Text>
           {(subtitulo || nombreCurso) && (
@@ -174,15 +195,6 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
               {subtitulo ?? `Curso: ${nombreCurso} · ${unidadActual}`}
             </Text>
           )}
-
-          {/* ILUSTRACIÓN DE LA MASCOTA */}
-          <View style={styles.contenedorMascota}>
-            <Image
-              source={require('../../../assets/images/arrendajo_evidencias.png')}
-              style={styles.imagenMascota}
-              resizeMode="contain"
-            />
-          </View>
 
           {/* BOTÓN VOLVER CIRCULAR */}
           <TouchableOpacity
@@ -386,24 +398,15 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   tituloModal: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontSize: 32,
     textAlign: 'center',
+    marginTop: 4,
   },
   subtituloModal: {
     fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
-    marginBottom: 12,
-  },
-  contenedorMascota: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 8,
-  },
-  imagenMascota: {
-    width: 150,
-    height: 150,
+    marginBottom: 16,
   },
   botonVolver: {
     width: 42,

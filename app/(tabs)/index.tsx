@@ -1,3 +1,7 @@
+import {
+  PlayfairDisplay_900Black_Italic,
+  useFonts,
+} from '@expo-google-fonts/playfair-display';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -5,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   StyleSheet,
   Text,
   TextInput,
@@ -27,14 +30,15 @@ export default function CursosScreen() {
   const router = useRouter();
   const { perfilDocente } = useAuth();
   const { isDarkMode } = useTheme();
+  const [fuenteCargada] = useFonts({ PlayfairDisplay_900Black_Italic });
 
   const [cursosList, setCursosList] = useState<Curso[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
 
-  // Modales
   const [modalCrearVisible, setModalCrearVisible] = useState(false);
   const [modalOpcionesVisible, setModalOpcionesVisible] = useState(false);
+  const [modoInicialEdicion, setModoInicialEdicion] = useState(false);
   const [modalMenuVisible, setModalMenuVisible] = useState(false);
   const [cursoSeleccionado, setCursoSeleccionado] = useState<Curso | null>(null);
 
@@ -90,7 +94,6 @@ export default function CursosScreen() {
     cargarCursos();
   };
 
-  // ✅ Eliminación directa: El modal estilizado ModalAlerta ya pidió la confirmación del usuario
   const manejarEliminarCurso = async (curso: Curso) => {
     try {
       await CursoService.eliminarCurso(curso.id, perfilDocente?.id);
@@ -102,6 +105,27 @@ export default function CursosScreen() {
     }
   };
 
+  const confirmarEliminarDirecto = (curso: Curso) => {
+    Alert.alert(
+      '¿Eliminar curso?',
+      `Esta acción eliminará el curso "${curso.nombre}" permanentemente y no se podrá deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sí, eliminar',
+          style: 'destructive',
+          onPress: () => manejarEliminarCurso(curso),
+        },
+      ]
+    );
+  };
+
+  const abrirEditarCurso = (curso: Curso) => {
+    setCursoSeleccionado(curso);
+    setModoInicialEdicion(true);
+    setModalOpcionesVisible(true);
+  };
+
   const irAEvidenciasCurso = (curso: Curso) => {
     router.push({
       pathname: '/curso/[id]',
@@ -111,12 +135,16 @@ export default function CursosScreen() {
 
   const manejarIrAGenerarReporte = (cursoId: string) => {
     setModalOpcionesVisible(false);
+    setModoInicialEdicion(false);
     setCursoSeleccionado(null);
     router.push({
       pathname: '/(tabs)/two',
       params: { cursoId },
     });
   };
+
+  const colorTinta = isDarkMode ? '#F8FAFC' : '#0F172A';
+  const colorAcento = isDarkMode ? '#38BDF8' : '#2679A8';
 
   return (
     <SafeAreaView
@@ -135,19 +163,45 @@ export default function CursosScreen() {
           <Ionicons
             name="menu"
             size={28}
-            color={isDarkMode ? '#F8FAFC' : '#1C252C'}
+            color={colorTinta}
           />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.seccionHeaderLogo}>
-        <View style={styles.contenedorLogoCursos}>
-          <Image
-            source={require('../../assets/images/arrendajo_curso.png')}
-            style={styles.imagenLogoCursos}
-            resizeMode="contain"
-          />
+      {/* TÍTULO */}
+      <View style={styles.seccionTituloCursos}>
+        <Text
+          style={[
+            styles.tituloCursos,
+            {
+              color: colorTinta,
+              fontFamily: fuenteCargada
+                ? 'PlayfairDisplay_900Black_Italic'
+                : undefined,
+              textShadowColor: isDarkMode
+                ? 'rgba(56, 189, 248, 0.35)'
+                : 'rgba(38, 121, 168, 0.25)',
+            },
+          ]}
+        >
+          Cursos
+        </Text>
+
+        <View style={styles.lineaAcento}>
+          <View style={[styles.barraAcento, { backgroundColor: colorAcento }]} />
+          <View style={[styles.puntoAcento, { backgroundColor: colorAcento }]} />
         </View>
+
+        <Text
+          style={[
+            styles.subtituloCursos,
+            { color: isDarkMode ? '#94A3B8' : '#64748B' },
+          ]}
+        >
+          {cursosList.length === 1
+            ? '1 curso registrado'
+            : `${cursosList.length} cursos registrados`}
+        </Text>
       </View>
 
       {/* BUSCADOR */}
@@ -197,10 +251,9 @@ export default function CursosScreen() {
             <CursoCard
               curso={item}
               onPress={() => irAEvidenciasCurso(item)}
-              onOpenOptions={() => {
-                setCursoSeleccionado(item);
-                setModalOpcionesVisible(true);
-              }}
+              onEditar={abrirEditarCurso}
+              onGenerarReporte={(curso) => manejarIrAGenerarReporte(curso.id)}
+              onEliminar={confirmarEliminarDirecto}
             />
           )}
         />
@@ -237,8 +290,10 @@ export default function CursosScreen() {
       <ModalOpcionesCurso
         visible={modalOpcionesVisible}
         curso={cursoSeleccionado}
+        modoInicialEdicion={modoInicialEdicion}
         onClose={() => {
           setModalOpcionesVisible(false);
+          setModoInicialEdicion(false);
           setCursoSeleccionado(null);
         }}
         onUpdate={manejarActualizarCurso}
@@ -263,11 +318,40 @@ const styles = StyleSheet.create({
   botonIconoHeader: {
     padding: 6,
   },
-  seccionHeaderLogo: {
+  seccionTituloCursos: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: 18,
+  },
+  tituloCursos: {
+    fontSize: 46,
+    letterSpacing: 0.5,
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 6,
+  },
+  lineaAcento: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 4,
-    marginBottom: 10,
+  },
+  barraAcento: {
+    width: 56,
+    height: 4,
+    borderRadius: 2,
+  },
+  puntoAcento: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  subtituloCursos: {
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginTop: 8,
   },
   botonNuevoCursoFlotante: {
     position: 'absolute',
@@ -290,17 +374,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 15,
     marginLeft: 8,
-  },
-  contenedorLogoCursos: {
-    width: '100%',
-    height: 120,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  imagenLogoCursos: {
-    width: '80%',
-    height: '100%',
   },
   contenedorBuscador: {
     flexDirection: 'row',

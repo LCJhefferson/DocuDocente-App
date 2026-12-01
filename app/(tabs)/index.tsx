@@ -1,20 +1,8 @@
-import {
-  PlayfairDisplay_900Black_Italic,
-  useFonts,
-} from '@expo-google-fonts/playfair-display';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CursoCard } from '../../src/components/cursos/CursoCard';
@@ -22,15 +10,16 @@ import { MenuDocente } from '../../src/components/MenuDocente';
 import { ModalCrearCurso } from '../../src/components/modals/ModalCrearCurso';
 import { ModalOpcionesCurso } from '../../src/components/modals/ModalOpcionesCurso';
 import { useAuth } from '../../src/context/AuthContext';
-import { useTheme } from '../../src/context/ThemeContext';
+import { fuentes, inclinacionTitulo, radios, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
 import { Curso } from '../../src/models/Curso';
 import { CursoService } from '../../src/services/cursoService';
 
 export default function CursosScreen() {
   const router = useRouter();
   const { perfilDocente } = useAuth();
-  const { isDarkMode } = useTheme();
-  const [fuenteCargada] = useFonts({ PlayfairDisplay_900Black_Italic });
+  const tema = useTema();
+  const estilos = useEstilos(crearEstilos);
 
   const [cursosList, setCursosList] = useState<Curso[]>([]);
   const [busqueda, setBusqueda] = useState('');
@@ -79,7 +68,7 @@ export default function CursosScreen() {
       });
       cargarCursos();
     } catch (error) {
-      Alert.alert('Error', 'No se pudo crear el curso en la base de datos.');
+      alerta('Error', 'No se pudo crear el curso en la base de datos.');
     }
   };
 
@@ -101,12 +90,12 @@ export default function CursosScreen() {
       setCursoSeleccionado(null);
       cargarCursos();
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'No se pudo eliminar el curso.');
+      alerta('Error', error.message || 'No se pudo eliminar el curso.');
     }
   };
 
   const confirmarEliminarDirecto = (curso: Curso) => {
-    Alert.alert(
+    alerta(
       '¿Eliminar curso?',
       `Esta acción eliminará el curso "${curso.nombre}" permanentemente y no se podrá deshacer.`,
       [
@@ -143,108 +132,42 @@ export default function CursosScreen() {
     });
   };
 
-  const colorTinta = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const colorAcento = isDarkMode ? '#38BDF8' : '#2679A8';
-
   return (
-    <SafeAreaView
-      style={[
-        styles.contenedorPadre,
-        { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' },
-      ]}
-      edges={['top', 'left', 'right', 'bottom']}
-    >
-      {/* ENCABEZADO SUPERIOR */}
-      <View style={styles.encabezadoSuperior}>
-        <TouchableOpacity
-          style={styles.botonIconoHeader}
-          onPress={() => setModalMenuVisible(true)}
-        >
-          <Ionicons
-            name="menu"
-            size={28}
-            color={colorTinta}
-          />
+    <SafeAreaView style={estilos.contenedorPadre} edges={['top', 'left', 'right']}>
+      <View style={estilos.encabezado}>
+        <TouchableOpacity style={estilos.botonIconoHeader} onPress={() => setModalMenuVisible(true)}>
+          <Ionicons name="menu" size={26} color={tema.texto} />
         </TouchableOpacity>
       </View>
 
-      {/* TÍTULO */}
-      <View style={styles.seccionTituloCursos}>
-        <Text
-          style={[
-            styles.tituloCursos,
-            {
-              color: colorTinta,
-              fontFamily: fuenteCargada
-                ? 'PlayfairDisplay_900Black_Italic'
-                : undefined,
-              textShadowColor: isDarkMode
-                ? 'rgba(56, 189, 248, 0.35)'
-                : 'rgba(38, 121, 168, 0.25)',
-            },
-          ]}
-        >
-          Cursos
-        </Text>
+      <Text style={estilos.titulo}>Mis cursos</Text>
+      <Text style={estilos.subtitulo}>
+        {cursosList.length} {cursosList.length === 1 ? 'curso registrado' : 'cursos registrados'}
+      </Text>
 
-        <View style={styles.lineaAcento}>
-          <View style={[styles.barraAcento, { backgroundColor: colorAcento }]} />
-          <View style={[styles.puntoAcento, { backgroundColor: colorAcento }]} />
-        </View>
-
-        <Text
-          style={[
-            styles.subtituloCursos,
-            { color: isDarkMode ? '#94A3B8' : '#64748B' },
-          ]}
-        >
-          {cursosList.length === 1
-            ? '1 curso registrado'
-            : `${cursosList.length} cursos registrados`}
-        </Text>
-      </View>
-
-      {/* BUSCADOR */}
-      <View
-        style={[
-          styles.contenedorBuscador,
-          {
-            backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-            borderColor: isDarkMode ? '#334155' : '#388EB2',
-          },
-        ]}
-      >
-        <Ionicons name="search-outline" size={20} color="#7A8B93" style={styles.iconoBuscador} />
+      <View style={estilos.contenedorBuscador}>
+        <Ionicons name="search-outline" size={19} color={tema.textoSecundario} style={estilos.iconoBuscador} />
         <TextInput
-          style={[
-            styles.entradaBuscador,
-            { color: isDarkMode ? '#F8FAFC' : '#1C252C' },
-          ]}
+          style={estilos.entradaBuscador}
           placeholder="Buscar curso"
-          placeholderTextColor="#8E9AA0"
+          placeholderTextColor={tema.textoSecundario}
           value={busqueda}
           onChangeText={setBusqueda}
         />
       </View>
 
-      {/* LISTADO DE CURSOS */}
       {cargando ? (
-        <ActivityIndicator
-          size="large"
-          color={isDarkMode ? '#38BDF8' : '#1E88E5'}
-          style={{ marginTop: 40 }}
-        />
+        <ActivityIndicator size="large" color={tema.acento} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={cursosList}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listaContenedor}
+          contentContainerStyle={estilos.listaContenedor}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={styles.vacioContenedor}>
-              <Text style={[styles.textoVacio, { color: isDarkMode ? '#94A3B8' : '#8E9AA0' }]}>
-                No tienes cursos registrados aún.
-              </Text>
+            <View style={estilos.vacioContenedor}>
+              <Ionicons name="school-outline" size={34} color={tema.textoSecundario} />
+              <Text style={estilos.textoVacio}>No tienes cursos registrados aún.</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -259,34 +182,23 @@ export default function CursosScreen() {
         />
       )}
 
-      {/* BOTÓN FLOTANTE NUEVO CURSO */}
-      <TouchableOpacity
-        style={[
-          styles.botonNuevoCursoFlotante,
-          { backgroundColor: isDarkMode ? '#0284C7' : '#2679A8' },
-        ]}
-        onPress={() => setModalCrearVisible(true)}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="add" size={22} color="#FFFFFF" />
-        <Text style={styles.textoBotonNuevo}>Nuevo Curso</Text>
+      <TouchableOpacity style={estilos.botonNuevoCurso} onPress={() => setModalCrearVisible(true)} activeOpacity={0.85}>
+        <Ionicons name="add" size={22} color={tema.botonTexto} />
+        <Text style={estilos.textoBotonNuevo}>Nuevo curso</Text>
       </TouchableOpacity>
 
-      {/* MENÚ LATERAL DERECHO */}
       <MenuDocente
         visible={modalMenuVisible}
         onClose={() => setModalMenuVisible(false)}
         onSincronizacionCompletada={cargarCursos}
       />
 
-      {/* MODAL CREAR CURSO */}
       <ModalCrearCurso
         visible={modalCrearVisible}
         onClose={() => setModalCrearVisible(false)}
         onSubmit={manejarCrearCurso}
       />
 
-      {/* MODAL OPCIONES Y EDICIÓN DE CURSO */}
       <ModalOpcionesCurso
         visible={modalOpcionesVisible}
         curso={cursoSeleccionado}
@@ -304,101 +216,51 @@ export default function CursosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  contenedorPadre: {
-    flex: 1,
-    paddingHorizontal: 20,
+const crearEstilos = (t: Tema) => ({
+  contenedorPadre: { flex: 1, paddingHorizontal: 20, backgroundColor: t.fondo },
+  encabezado: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 6 },
+  botonIconoHeader: { padding: 6, marginLeft: -6 },
+  titulo: {
+    fontFamily: fuentes.titulo,
+    fontSize: 30,
+    color: t.texto,
+    letterSpacing: -0.5,
+    transform: inclinacionTitulo,
+    marginTop: 14,
   },
-  encabezadoSuperior: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  botonIconoHeader: {
-    padding: 6,
-  },
-  seccionTituloCursos: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 18,
-  },
-  tituloCursos: {
-    fontSize: 46,
-    letterSpacing: 0.5,
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 6,
-  },
-  lineaAcento: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  barraAcento: {
-    width: 56,
-    height: 4,
-    borderRadius: 2,
-  },
-  puntoAcento: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  subtituloCursos: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    marginTop: 8,
-  },
-  botonNuevoCursoFlotante: {
-    position: 'absolute',
-    bottom: 25,
-    right: 20,
-    zIndex: 99,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 15,
-    borderRadius: 30,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-  },
-  textoBotonNuevo: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
-    marginLeft: 8,
-  },
+  subtitulo: { fontFamily: fuentes.texto, fontSize: 14, color: t.textoSecundario, marginTop: 4, marginBottom: 18 },
   contenedorBuscador: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.2,
-    borderRadius: 25,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: t.superficie,
+    borderWidth: 1,
+    borderColor: t.borde,
+    borderRadius: radios.boton,
     paddingHorizontal: 16,
-    height: 46,
+    height: 48,
     marginBottom: 16,
   },
-  iconoBuscador: {
-    marginRight: 10,
+  iconoBuscador: { marginRight: 10 },
+  entradaBuscador: { flex: 1, fontFamily: fuentes.texto, fontSize: 15, color: t.texto },
+  listaContenedor: { paddingBottom: 100 },
+  vacioContenedor: { alignItems: 'center' as const, marginTop: 60, gap: 10 },
+  textoVacio: { fontFamily: fuentes.texto, fontSize: 15, color: t.textoSecundario },
+  botonNuevoCurso: {
+    position: 'absolute' as const,
+    bottom: 24,
+    right: 20,
+    zIndex: 99,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: t.botonFondo,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    borderRadius: radios.boton,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
   },
-  entradaBuscador: {
-    flex: 1,
-    fontSize: 15,
-  },
-  listaContenedor: {
-    paddingBottom: 90,
-  },
-  vacioContenedor: {
-    alignItems: 'center',
-    marginTop: 50,
-  },
-  textoVacio: {
-    fontSize: 15,
-  },
+  textoBotonNuevo: { fontFamily: fuentes.textoFuerte, color: t.botonTexto, fontSize: 15, marginLeft: 8 },
 });

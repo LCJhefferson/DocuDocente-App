@@ -2,21 +2,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { fuentes, inclinacionTitulo, Tema } from '../constants/tema';
 import { RequisitosContrasena } from '../src/components/cuenta/RequisitosContrasena';
+import { BotonPrincipal } from '../src/components/ui/BotonPrincipal';
+import { CampoTexto } from '../src/components/ui/CampoTexto';
+import { useEstilos, useTema } from '../src/hooks/useTema';
 import { useAuth } from '../src/context/AuthContext';
 import {
   validarContrasena,
@@ -40,19 +33,13 @@ export default function RegistroScreen() {
   const [contrasena, setContrasena] = useState('');
   const [confirmarContrasena, setConfirmarContrasena] = useState('');
 
-  const [mostrarContrasena, setMostrarContrasena] = useState(false);
-  const [mostrarConfirmarContrasena, setMostrarConfirmarContrasena] = useState(false);
-
-  const obtenerImagenPaso = () => {
-    return paso === 1
-      ? require('../assets/images/paso1_huevo.png')
-      : require('../assets/images/paso3_ave.png');
-  };
+  const tema = useTema();
+  const estilos = useEstilos(crearEstilos);
 
   const manejarAvanzarPaso1 = () => {
     const problema = validarNombre(nombreCompleto);
     if (problema) {
-      Alert.alert('Revisa tus datos', problema);
+      alerta('Revisa tus datos', problema);
       return;
     }
     setPaso(2);
@@ -67,25 +54,25 @@ export default function RegistroScreen() {
     if (enCurso.current) return;
 
     if (!correoElectronico.trim() || !contrasena.trim() || !confirmarContrasena.trim()) {
-      Alert.alert('Atención', 'Por favor completa todos los campos obligatorios.');
+      alerta('Atención', 'Por favor completa todos los campos obligatorios.');
       return;
     }
 
     // Validación estricta de correo institucional para docentes (.edu.pe y alfanumérico)
     const errorCorreo = validarCorreoDocente(correoElectronico);
     if (errorCorreo) {
-      Alert.alert('Correo no permitido', errorCorreo);
+      alerta('Correo no permitido', errorCorreo);
       return;
     }
 
     const problemaContrasena = validarContrasena(contrasena);
     if (problemaContrasena) {
-      Alert.alert('Contraseña débil', problemaContrasena);
+      alerta('Contraseña débil', problemaContrasena);
       return;
     }
 
     if (contrasena !== confirmarContrasena) {
-      Alert.alert('Error', 'Las contraseñas no coinciden. Por favor verifica.');
+      alerta('Error', 'Las contraseñas no coinciden. Por favor verifica.');
       return;
     }
 
@@ -101,7 +88,7 @@ export default function RegistroScreen() {
 
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert('Error de Registro', error.message || 'No se pudo crear la cuenta.');
+      alerta('Error de Registro', error.message || 'No se pudo crear la cuenta.');
     } finally {
       enCurso.current = false;
       setCargando(false);
@@ -114,180 +101,102 @@ export default function RegistroScreen() {
     validarContrasena(contrasena) !== null ||
     contrasena !== confirmarContrasena;
 
+  const coinciden = confirmarContrasena.length > 0 && confirmarContrasena === contrasena;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.contenedorFlex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+    <SafeAreaView style={estilos.safeArea}>
+      <KeyboardAvoidingView style={estilos.contenedorFlex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
-          contentContainerStyle={styles.scrollContainer}
+          contentContainerStyle={estilos.scrollContainer}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Botón superior de retroceso */}
-          <TouchableOpacity onPress={manejarAtras} style={styles.botonAtrasHeader}>
-            <Ionicons name="arrow-back" size={24} color="#1C252C" />
+          <TouchableOpacity onPress={manejarAtras} style={estilos.botonAtras}>
+            <Ionicons name="arrow-back" size={24} color={tema.texto} />
           </TouchableOpacity>
 
-          {/* Imagen según el paso activo */}
-          <View style={styles.contenedorLogo}>
-            <Image
-              source={obtenerImagenPaso()}
-              style={styles.logoImagen}
-              resizeMode="contain"
-            />
-          </View>
+          <Text style={estilos.paso}>Paso {paso} de 2</Text>
+          <Text style={estilos.titulo}>{paso === 1 ? 'Tus datos' : 'Tu acceso'}</Text>
+          <Text style={estilos.subtitulo}>
+            {paso === 1 ? 'Así aparecerás en tus informes.' : 'Usa tu correo institucional.'}
+          </Text>
 
-          <Text style={styles.tituloSecundario}>Crear cuenta de Docente</Text>
-
-          {/* PASO 1: Datos Personales */}
           {paso === 1 && (
-            <View style={styles.formulario}>
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>Nombre completo *</Text>
-                <TextInput
-                  style={styles.input}
-                  value={nombreCompleto}
-                  maxLength={120}
-                  onChangeText={setNombreCompleto}
-                  placeholder="Ej. Eder N. Figueroa Piscoya"
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
-
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>Grado Académico</Text>
-                <TextInput
-                  style={styles.input}
-                  value={gradoAcademico}
-                  maxLength={40}
-                  onChangeText={setGradoAcademico}
-                  placeholder="Mg. / Dr. / Ing."
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
-
-              <TouchableOpacity
-                style={styles.botonPrincipal}
-                onPress={manejarAvanzarPaso1}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.textoBoton}>Siguiente</Text>
-              </TouchableOpacity>
+            <View>
+              <CampoTexto
+                etiqueta="Nombre completo *"
+                value={nombreCompleto}
+                maxLength={120}
+                onChangeText={setNombreCompleto}
+                placeholder="Ej. Eder N. Figueroa Piscoya"
+              />
+              <CampoTexto
+                etiqueta="Grado académico"
+                value={gradoAcademico}
+                maxLength={40}
+                onChangeText={setGradoAcademico}
+                placeholder="Mg. / Dr. / Ing."
+              />
+              <BotonPrincipal texto="Siguiente" onPress={manejarAvanzarPaso1} />
             </View>
           )}
 
-          {/* PASO 2: Credenciales de Acceso */}
           {paso === 2 && (
-            <View style={styles.formulario}>
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>Correo institucional docente (.edu.pe) *</Text>
-                <TextInput
-                  style={styles.input}
-                  value={correoElectronico}
-                  autoCorrect={false}
-                  maxLength={254}
-                  onChangeText={setCorreoElectronico}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  placeholder="efigueroa12@untrm.edu.pe"
-                  placeholderTextColor="#94A3B8"
-                />
-                <Text style={styles.hintText}>
-                  Debe ser correo institucional terminado en .edu.pe e incluir letras y números.
-                </Text>
-              </View>
-
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>Contraseña *</Text>
-                <View style={styles.contenedorPassword}>
-                  <TextInput
-                    style={[styles.input, styles.inputPassword]}
-                    value={contrasena}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    maxLength={128}
-                    onChangeText={setContrasena}
-                    secureTextEntry={!mostrarContrasena}
-                  />
-                  <TouchableOpacity
-                    onPress={() => setMostrarContrasena(!mostrarContrasena)}
-                    style={styles.iconoOjo}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons
-                      name={mostrarContrasena ? 'eye-outline' : 'eye-off-outline'}
-                      size={20}
-                      color="#8E9AA0"
-                    />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
+            <View>
+              <CampoTexto
+                etiqueta="Correo institucional (.edu.pe) *"
+                value={correoElectronico}
+                autoCorrect={false}
+                maxLength={254}
+                onChangeText={setCorreoElectronico}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                placeholder="efigueroa12@untrm.edu.pe"
+                ayuda="Debe terminar en .edu.pe e incluir letras y números."
+              />
+              <CampoTexto
+                etiqueta="Contraseña *"
+                value={contrasena}
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={128}
+                onChangeText={setContrasena}
+                clave
+              />
               <RequisitosContrasena valor={contrasena} />
-
-              <View style={[styles.grupoInput, { marginTop: 20 }]}>
-                <Text style={styles.label}>
-                  {confirmarContrasena
-                    ? confirmarContrasena === contrasena
-                      ? 'Las contraseñas coinciden'
-                      : 'Las contraseñas no coinciden'
-                    : 'Confirmar contraseña *'}
-                </Text>
-                <View style={styles.contenedorPassword}>
-                  <TextInput
-                    style={[styles.input, styles.inputPassword]}
-                    value={confirmarContrasena}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    maxLength={128}
-                    onChangeText={setConfirmarContrasena}
-                    secureTextEntry={!mostrarConfirmarContrasena}
-                  />
-                  <TouchableOpacity
-                    onPress={() => setMostrarConfirmarContrasena(!mostrarConfirmarContrasena)}
-                    style={styles.iconoOjo}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons
-                      name={mostrarConfirmarContrasena ? 'eye-outline' : 'eye-off-outline'}
-                      size={20}
-                      color="#8E9AA0"
-                    />
-                  </TouchableOpacity>
-                </View>
+              <View style={{ marginTop: 18 }}>
+                <CampoTexto
+                  etiqueta={
+                    confirmarContrasena
+                      ? coinciden ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'
+                      : 'Confirmar contraseña *'
+                  }
+                  value={confirmarContrasena}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={128}
+                  onChangeText={setConfirmarContrasena}
+                  clave
+                />
               </View>
-
-              <TouchableOpacity
-                style={[
-                  styles.botonPrincipal,
-                  esRegistroInvalido && styles.botonDeshabilitado,
-                ]}
+              <BotonPrincipal
+                texto="Crear cuenta"
                 onPress={manejarRegistroFinal}
-                disabled={esRegistroInvalido}
-                activeOpacity={0.85}
-              >
-                {cargando ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.textoBoton}>Registrarse</Text>
-                )}
-              </TouchableOpacity>
+                deshabilitado={esRegistroInvalido}
+                cargando={cargando}
+              />
             </View>
           )}
 
-          {/* Paginador de 2 Puntos */}
-          <View style={styles.contenedorPuntos}>
-            <View style={[styles.punto, paso === 1 ? styles.puntoActivo : styles.puntoInactivo]} />
-            <View style={[styles.punto, paso === 2 ? styles.puntoActivo : styles.puntoInactivo]} />
+          <View style={estilos.contenedorPuntos}>
+            <View style={[estilos.punto, paso === 1 && estilos.puntoActivo]} />
+            <View style={[estilos.punto, paso === 2 && estilos.puntoActivo]} />
           </View>
 
-          {/* Enlace para Iniciar Sesión */}
-          <View style={styles.contenedorLoginLink}>
-            <Text style={styles.textoYaCuenta}>¿Ya tienes cuenta? </Text>
+          <View style={estilos.contenedorLoginLink}>
+            <Text style={estilos.textoYaCuenta}>¿Ya tienes cuenta? </Text>
             <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7}>
-              <Text style={styles.textoIniciarSesion}>Iniciar sesión</Text>
+              <Text style={estilos.textoIniciarSesion}>Iniciar sesión</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -296,85 +205,31 @@ export default function RegistroScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+const crearEstilos = (t: Tema) => ({
+  safeArea: { flex: 1, backgroundColor: t.fondo },
   contenedorFlex: { flex: 1 },
-  scrollContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingBottom: 24,
+  scrollContainer: { flexGrow: 1, justifyContent: 'center' as const, paddingHorizontal: 28, paddingVertical: 24 },
+  botonAtras: { position: 'absolute' as const, top: 12, left: 16, zIndex: 10, padding: 8 },
+  paso: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.textoSecundario, marginTop: 40 },
+  titulo: {
+    fontFamily: fuentes.titulo,
+    fontSize: 32,
+    color: t.texto,
+    letterSpacing: -0.5,
+    transform: inclinacionTitulo,
+    marginTop: 6,
   },
-  botonAtrasHeader: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    zIndex: 10,
-    padding: 8,
-  },
-  contenedorLogo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 20,
-    marginBottom: 8,
-  },
-  logoImagen: { width: '100%', height: 180 },
-  tituloSecundario: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#1C252C',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  formulario: { width: '100%' },
-  grupoInput: { marginBottom: 22 },
-  label: { fontSize: 13, fontWeight: '500', color: '#83968C', marginBottom: 2 },
-  hintText: { fontSize: 11, color: '#64748B', marginTop: 4 },
-  input: {
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#1E88E5',
-    fontSize: 15,
-    color: '#1C252C',
-    paddingVertical: 6,
-    paddingHorizontal: 0,
-  },
-  contenedorPassword: { position: 'relative', justifyContent: 'center' },
-  inputPassword: { paddingRight: 36 },
-  iconoOjo: { position: 'absolute', right: 0, bottom: 6, padding: 4 },
-  botonPrincipal: {
-    backgroundColor: '#1E88E5',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 18,
-    elevation: 3,
-    shadowColor: '#1E88E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-  },
-  botonDeshabilitado: {
-    opacity: 0.5,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  textoBoton: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  subtitulo: { fontFamily: fuentes.texto, fontSize: 15, color: t.textoSecundario, marginTop: 6, marginBottom: 28 },
   contenedorPuntos: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 32,
-    marginBottom: 20,
+    flexDirection: 'row' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    marginTop: 28,
+    marginBottom: 18,
   },
-  punto: { width: 10, height: 10, borderRadius: 5 },
-  puntoActivo: { backgroundColor: '#000000' },
-  puntoInactivo: { backgroundColor: '#C5D1D7' },
-  contenedorLoginLink: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  textoYaCuenta: { fontSize: 14, color: '#8A999F' },
-  textoIniciarSesion: { fontSize: 14, fontWeight: '700', color: '#1E88E5' },
+  punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.borde },
+  puntoActivo: { width: 22, backgroundColor: t.texto },
+  contenedorLoginLink: { flexDirection: 'row' as const, justifyContent: 'center' as const, alignItems: 'center' as const },
+  textoYaCuenta: { fontFamily: fuentes.texto, fontSize: 14, color: t.textoSecundario },
+  textoIniciarSesion: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.acento },
 });

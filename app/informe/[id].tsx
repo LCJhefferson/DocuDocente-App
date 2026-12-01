@@ -2,8 +2,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { useInformes } from '../../src/hooks/useInformes';
 import { InformeCompleto } from '../../src/models/Informe';
@@ -11,10 +12,16 @@ import { InformeService } from '../../src/services/informeService';
 import { LIMITE_PLAN_MEJORA } from '../../src/utils/estadisticas';
 import { formatearFecha } from '../../src/utils/fechas';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 // "1 evaluación adjunta" / "3 evaluaciones adjuntas"
 const contar = (cantidad: number, singular: string, plural: string) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
 
 export default function VistaPreviaInformeScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
+  const { bottom } = useSafeAreaInsets(); // botones del celular: el pie va encima de ellos
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfilDocente } = useAuth();
@@ -34,12 +41,12 @@ export default function VistaPreviaInformeScreen() {
       await accion(id);
     } catch (error) {
       console.error('[VistaPrevia] Error con el PDF:', error);
-      Alert.alert('Error', 'No se pudo generar el PDF.');
+      alerta('Error', 'No se pudo generar el PDF.');
     }
   };
 
   const manejarEliminar = () => {
-    Alert.alert('Eliminar informe', '¿Seguro que deseas eliminar este informe?', [
+    alerta('Eliminar informe', '¿Seguro que deseas eliminar este informe?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -53,7 +60,7 @@ export default function VistaPreviaInformeScreen() {
   };
 
   if (cargando) {
-    return <ActivityIndicator style={{ flex: 1 }} color="#38BDF8" />;
+    return <ActivityIndicator style={{ flex: 1 }} color={tema.acento} />;
   }
 
   if (!datos) {
@@ -78,15 +85,15 @@ export default function VistaPreviaInformeScreen() {
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.botonHeader} onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={tema.texto} />
         </TouchableOpacity>
         <Text style={styles.titulo}>Vista previa del informe</Text>
         <TouchableOpacity style={styles.botonHeader} onPress={manejarEliminar}>
-          <Ionicons name="trash-outline" size={21} color="#DC2626" />
+          <Ionicons name="trash-outline" size={21} color={tema.peligro} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.contenido}>
+      <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: 110 + bottom }]}>
         {/* TARJETA DE ESTADO */}
         <View style={styles.tarjetaEstado}>
           <View style={styles.filaEstado}>
@@ -147,10 +154,10 @@ export default function VistaPreviaInformeScreen() {
       </ScrollView>
 
             {/* BOTONES */}
-      <View style={styles.pie}>
+      <View style={[styles.pie, { paddingBottom: 20 + bottom }]}>
         <TouchableOpacity style={[styles.botonDescargar, generandoPdf && styles.deshabilitado]} onPress={() => ejecutar(descargarInforme)} disabled={generandoPdf}>
           {generandoPdf ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={tema.botonTexto} />
           ) : (
             <Text style={styles.textoDescargar} numberOfLines={1} adjustsFontSizeToFit>
               Descargar PDF
@@ -172,37 +179,37 @@ export default function VistaPreviaInformeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  contenedor: { flex: 1, backgroundColor: '#FFFFFF' },
+const crear_styles = (t: Tema) => StyleSheet.create({
+  contenedor: { flex: 1, backgroundColor: t.superficie },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10 },
   botonHeader: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-  titulo: { fontSize: 17, fontWeight: '600', color: '#111827' },
+  titulo: { fontFamily: fuentes.textoFuerte, fontSize: 17, color: t.texto },
   contenido: { paddingHorizontal: 20, paddingBottom: 110, gap: 16 },
   // Tarjeta "Informe generado"
-  tarjetaEstado: { backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 14, padding: 14, gap: 4 },
+  tarjetaEstado: { backgroundColor: t.fondo, borderWidth: 1, borderColor: t.borde, borderRadius: 14, padding: 14, gap: 4 },
   filaEstado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tituloEstado: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  etiquetaListo: { fontSize: 11, fontWeight: '600', color: '#15803D', backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
-  cursoEstado: { fontSize: 13, color: '#6B7280' },
-  detalleEstado: { fontSize: 11, color: '#9CA3AF' },
+  tituloEstado: { fontFamily: fuentes.textoFuerte, fontSize: 15, color: t.texto },
+  etiquetaListo: { fontFamily: fuentes.textoFuerte, fontSize: 11, color: t.texto, backgroundColor: t.fondo, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
+  cursoEstado: { fontFamily: fuentes.texto, fontSize: 13, color: t.textoSecundario },
+  detalleEstado: { fontFamily: fuentes.texto, fontSize: 11, color: t.textoSecundario },
   // Hoja del informe
-  hoja: { borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10, padding: 20, gap: 4 },
-  universidad: { fontSize: 9, color: '#6B7280', textAlign: 'center' },
-  tituloHoja: { fontSize: 11, fontWeight: '700', color: '#111827', textAlign: 'center', marginTop: 8 },
-  divisor: { height: 1, backgroundColor: '#D1D5DB', marginVertical: 10 },
-  textoHoja: { fontSize: 11, color: '#374151' },
-  seccionHoja: { fontSize: 11, fontWeight: '700', color: '#111827', marginTop: 10 },
-  subUnidad: { fontSize: 10, fontWeight: '600', color: '#374151', marginTop: 4 },
-  vineta: { fontSize: 10, color: '#6B7280', marginLeft: 8 },
-  alerta: { fontSize: 10, color: '#B45309', marginLeft: 8 },
+  hoja: { borderWidth: 1, borderColor: t.borde, borderRadius: 10, padding: 20, gap: 4 },
+  universidad: { fontFamily: fuentes.texto, fontSize: 9, color: t.textoSecundario, textAlign: 'center' },
+  tituloHoja: { fontFamily: fuentes.textoFuerte, fontSize: 11, color: t.texto, textAlign: 'center', marginTop: 8 },
+  divisor: { height: 1, backgroundColor: t.fondo, marginVertical: 10 },
+  textoHoja: { fontFamily: fuentes.texto, fontSize: 11, color: t.texto },
+  seccionHoja: { fontFamily: fuentes.textoFuerte, fontSize: 11, color: t.texto, marginTop: 10 },
+  subUnidad: { fontFamily: fuentes.textoFuerte, fontSize: 10, color: t.texto, marginTop: 4 },
+  vineta: { fontFamily: fuentes.texto, fontSize: 10, color: t.textoSecundario, marginLeft: 8 },
+  alerta: { fontFamily: fuentes.texto, fontSize: 10, color: t.texto, marginLeft: 8 },
   filaFotos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  foto: { width: 64, height: 48, borderRadius: 4, backgroundColor: '#E5E7EB' },
-  textoVacio: { fontSize: 15, color: '#6B7280', textAlign: 'center', marginTop: 40 },
+  foto: { width: 64, height: 48, borderRadius: 4, backgroundColor: t.fondo },
+  textoVacio: { fontFamily: fuentes.texto, fontSize: 15, color: t.textoSecundario, textAlign: 'center', marginTop: 40 },
   // Botones inferiores
-  pie: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 12, padding: 20, backgroundColor: '#FFFFFF' },
-  botonDescargar: { flex: 1, height: 48, borderRadius: 12, backgroundColor: '#333333', justifyContent: 'center', alignItems: 'center' },
-  textoDescargar: { color: '#FFFFFF', fontSize: 15, fontWeight: '500' },
-  botonCompartir: { flex: 1, height: 48, borderRadius: 12, backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB', justifyContent: 'center', alignItems: 'center' },
-  textoCompartir: { color: '#111827', fontSize: 15, fontWeight: '500' },
+  pie: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 12, padding: 20, backgroundColor: t.superficie },
+  botonDescargar: { flex: 1, height: 48, borderRadius: 12, backgroundColor: t.botonFondo, justifyContent: 'center', alignItems: 'center' },
+  textoDescargar: { color: t.botonTexto, fontFamily: fuentes.texto, fontSize: 15, },
+  botonCompartir: { flex: 1, height: 48, borderRadius: 12, backgroundColor: t.fondo, borderWidth: 1, borderColor: t.borde, justifyContent: 'center', alignItems: 'center' },
+  textoCompartir: { color: t.texto, fontFamily: fuentes.texto, fontSize: 15, },
   deshabilitado: { opacity: 0.6 },
 });

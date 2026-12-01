@@ -1,12 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import { colores, Tema } from '../../constants/tema';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 
 interface ThemeContextType {
   themeMode: ThemeMode;
   isDarkMode: boolean;
+  /** Colores del modo actual: las pantallas usan tema.fondo, tema.texto, etc. */
+  tema: Tema;
   setThemeMode: (mode: ThemeMode) => Promise<void>;
 }
 
@@ -39,7 +42,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     themeMode === 'system' ? systemColorScheme === 'dark' : themeMode === 'dark';
 
   return (
-    <ThemeContext.Provider value={{ themeMode, isDarkMode, setThemeMode }}>
+    <ThemeContext.Provider value={{ themeMode, isDarkMode, tema: isDarkMode ? colores.oscuro : colores.claro, setThemeMode }}>
       {children}
     </ThemeContext.Provider>
   );

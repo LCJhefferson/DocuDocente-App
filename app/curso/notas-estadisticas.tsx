@@ -4,7 +4,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,12 +11,18 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as XLSX from 'xlsx';
 import { useTheme } from '../../src/context/ThemeContext';
 import { estadisticasService } from '../../src/services/estadisticasService';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 export default function NotasEstadisticasScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const router = useRouter();
   const { id: cursoId, nombre, unidad } = useLocalSearchParams<{ id: string; nombre?: string; unidad?: string }>();
   const { isDarkMode } = useTheme();
@@ -154,7 +159,7 @@ export default function NotasEstadisticasScreen() {
       }
 
       if (countAprob + countDesap === 0) {
-        Alert.alert('Aviso', 'No se encontraron notas válidas (0-20) en el archivo.');
+        alerta('Aviso', 'No se encontraron notas válidas (0-20) en el archivo.');
         return;
       }
 
@@ -163,20 +168,20 @@ export default function NotasEstadisticasScreen() {
       setArchivoProcesado(true);
       setTipoGrafico(null);
 
-      Alert.alert(
+      alerta(
         'Archivo procesado con éxito',
         `Evaluados: ${countAprob + countDesap}\nAprobados: ${countAprob}\nDesaprobados: ${countDesap}`
       );
     } catch (error: any) {
       console.error('Error al procesar archivo:', error);
-      Alert.alert('Error', `Detalle: ${error?.message || 'No se pudo leer el archivo'}`);
+      alerta('Error', `Detalle: ${error?.message || 'No se pudo leer el archivo'}`);
     }
   };
 
   // 2. GUARDAR EN LA BASE DE DATOS SQLITE
   const handleGuardar = async () => {
     if (totalAlumnos === 0) {
-      Alert.alert('Atención', 'No hay datos de alumnos para guardar. Sube un archivo o ingresa los números manualmente.');
+      alerta('Atención', 'No hay datos de alumnos para guardar. Sube un archivo o ingresa los números manualmente.');
       return;
     }
 
@@ -191,20 +196,20 @@ export default function NotasEstadisticasScreen() {
         tipoGrafico: tipoGrafico || 'pastel',
       });
 
-      Alert.alert(
+      alerta(
         'Guardado en Base de Datos',
         `Estadísticas guardadas exitosamente en SQLite:\nCurso: ${nombre || 'Curso'}\n${unidad || 'Unidad 1'}\nEvaluados: ${totalAlumnos} (Aprobados: ${aprobados}, Desaprobados: ${desaprobados})`,
         [{ text: 'Aceptar', onPress: () => router.back() }]
       );
     } catch (error: any) {
       console.error('Error al guardar estadísticas:', error);
-      Alert.alert('Error', 'No se pudo guardar la información en la base de datos SQLite.');
+      alerta('Error', 'No se pudo guardar la información en la base de datos SQLite.');
     }
   };
 
   // 3. LIMPIAR Y RESTABLECER DATOS
   const handleLimpiarDatos = () => {
-    Alert.alert(
+    alerta(
       'Limpiar estadísticas',
       '¿Deseas restablecer los datos de esta unidad para subir un nuevo archivo?',
       [
@@ -222,9 +227,9 @@ export default function NotasEstadisticasScreen() {
               setNombreArchivo('');
               setArchivoProcesado(false);
               setTipoGrafico(null);
-              Alert.alert('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
+              alerta('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
             } catch (err) {
-              Alert.alert('Error', 'No se pudieron restablecer los datos.');
+              alerta('Error', 'No se pudieron restablecer los datos.');
             }
           },
         },
@@ -242,14 +247,14 @@ export default function NotasEstadisticasScreen() {
       <View style={styles.boxGraficoActivo}>
         <View style={styles.leyendaGrafico}>
           <View style={styles.itemLeyenda}>
-            <View style={[styles.puntoColor, { backgroundColor: '#F43F5E' }]} />
-            <Text style={[styles.textoLeyenda, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+            <View style={[styles.puntoColor, { backgroundColor: tema.peligro }]} />
+            <Text style={[styles.textoLeyenda, { color: tema.textoSecundario }]}>
               Desaprobados ({desaprobados})
             </Text>
           </View>
           <View style={styles.itemLeyenda}>
-            <View style={[styles.puntoColor, { backgroundColor: '#2DD4BF' }]} />
-            <Text style={[styles.textoLeyenda, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+            <View style={[styles.puntoColor, { backgroundColor: tema.botonFondo }]} />
+            <Text style={[styles.textoLeyenda, { color: tema.textoSecundario }]}>
               Aprobados ({aprobados})
             </Text>
           </View>
@@ -274,7 +279,7 @@ export default function NotasEstadisticasScreen() {
           <View style={styles.barrasGraficoContenedor}>
             <View style={styles.areaBarras}>
               <View style={styles.columnaBarra}>
-                <Text style={[styles.labelValorBarra, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+                <Text style={[styles.labelValorBarra, { color: tema.texto }]}>
                   {desaprobados}
                 </Text>
                 <View
@@ -282,17 +287,17 @@ export default function NotasEstadisticasScreen() {
                     styles.barraFisica,
                     {
                       height: Math.min(Math.max((desaprobados / (totalAlumnos || 1)) * 140, 20), 130),
-                      backgroundColor: '#F43F5E',
+                      backgroundColor: tema.peligro,
                     },
                   ]}
                 />
-                <Text style={[styles.nombreBarra, { color: isDarkMode ? '#94A3B8' : '#475569' }]}>
+                <Text style={[styles.nombreBarra, { color: tema.texto }]}>
                   Desaprobados
                 </Text>
               </View>
 
               <View style={styles.columnaBarra}>
-                <Text style={[styles.labelValorBarra, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+                <Text style={[styles.labelValorBarra, { color: tema.texto }]}>
                   {aprobados}
                 </Text>
                 <View
@@ -300,11 +305,11 @@ export default function NotasEstadisticasScreen() {
                     styles.barraFisica,
                     {
                       height: Math.min(Math.max((aprobados / (totalAlumnos || 1)) * 140, 20), 130),
-                      backgroundColor: '#4ADE80',
+                      backgroundColor: tema.fondo,
                     },
                   ]}
                 />
-                <Text style={[styles.nombreBarra, { color: isDarkMode ? '#94A3B8' : '#475569' }]}>
+                <Text style={[styles.nombreBarra, { color: tema.texto }]}>
                   Aprobados
                 </Text>
               </View>
@@ -319,10 +324,10 @@ export default function NotasEstadisticasScreen() {
               <View style={[styles.barraSegmentoVerde, { flex: aprobados || 1 }]} />
             </View>
             <View style={styles.filaConteos}>
-              <Text style={[styles.textoConteo, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+              <Text style={[styles.textoConteo, { color: tema.textoSecundario }]}>
                 Desaprobados: {pctDesaprobados}%
               </Text>
-              <Text style={[styles.textoConteo, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+              <Text style={[styles.textoConteo, { color: tema.textoSecundario }]}>
                 Aprobados: {pctAprobados}%
               </Text>
             </View>
@@ -334,7 +339,7 @@ export default function NotasEstadisticasScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' }]}
+      style={[styles.safeArea, { backgroundColor: tema.superficie }]}
       edges={['top', 'left', 'right']}
     >
       {/* HEADER */}
@@ -342,21 +347,21 @@ export default function NotasEstadisticasScreen() {
         <TouchableOpacity
           style={[
             styles.botonAtras,
-            { backgroundColor: isDarkMode ? '#1E293B' : 'transparent', borderColor: isDarkMode ? '#334155' : '#38BDF8' },
+            { backgroundColor: 'transparent', borderColor: tema.borde },
           ]}
           onPress={() => router.back()}
         >
-          <Ionicons name="chevron-back" size={24} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
+          <Ionicons name="chevron-back" size={24} color={tema.texto} />
         </TouchableOpacity>
 
         <View style={styles.headerTitulos}>
           <Text style={styles.tituloGrande}>
             <Text style={styles.tituloVerde}>Notas </Text>
-            <Text style={[styles.tituloNegro, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+            <Text style={[styles.tituloNegro, { color: tema.texto }]}>
               y estadísticas
             </Text>
           </Text>
-          <Text style={[styles.subtitulo, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]} numberOfLines={1}>
+          <Text style={[styles.subtitulo, { color: tema.textoSecundario }]} numberOfLines={1}>
             Curso: {nombre || 'Curso'} · {unidad || 'Unidad 1'}
           </Text>
         </View>
@@ -368,16 +373,16 @@ export default function NotasEstadisticasScreen() {
           <TouchableOpacity
             style={[
               styles.tabBoton,
-              { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-              modo === 'analisis' && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+              { backgroundColor: tema.fondo },
+              modo === 'analisis' && { backgroundColor: tema.fondo },
             ]}
             onPress={() => setModo('analisis')}
           >
             <Text
               style={[
                 styles.textoTab,
-                { color: isDarkMode ? '#94A3B8' : '#64748B' },
-                modo === 'analisis' && { color: isDarkMode ? '#FFFFFF' : '#0F172A' },
+                { color: tema.textoSecundario },
+                modo === 'analisis' && { color: tema.texto },
               ]}
             >
               Analisis
@@ -387,16 +392,16 @@ export default function NotasEstadisticasScreen() {
           <TouchableOpacity
             style={[
               styles.tabBoton,
-              { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-              modo === 'manual' && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+              { backgroundColor: tema.fondo },
+              modo === 'manual' && { backgroundColor: tema.fondo },
             ]}
             onPress={() => setModo('manual')}
           >
             <Text
               style={[
                 styles.textoTab,
-                { color: isDarkMode ? '#94A3B8' : '#64748B' },
-                modo === 'manual' && { color: isDarkMode ? '#FFFFFF' : '#0F172A' },
+                { color: tema.textoSecundario },
+                modo === 'manual' && { color: tema.texto },
               ]}
             >
               manual
@@ -407,7 +412,7 @@ export default function NotasEstadisticasScreen() {
         {/* MODO ANÁLISIS */}
         {modo === 'analisis' && (
           <View style={styles.seccion}>
-            <Text style={[styles.textoNotaMinima, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+            <Text style={[styles.textoNotaMinima, { color: tema.textoSecundario }]}>
               Nota minima aprobatoria: {notaMinima}
             </Text>
 
@@ -416,12 +421,12 @@ export default function NotasEstadisticasScreen() {
               style={[
                 styles.cardResumen,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
                 },
               ]}
             >
-              <Text style={[styles.tituloCard, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Text style={[styles.tituloCard, { color: tema.texto }]}>
                 Resumen estadístico del archivo
               </Text>
 
@@ -436,13 +441,13 @@ export default function NotasEstadisticasScreen() {
                     <View
                       style={[
                         styles.pillDesaprobados,
-                        { backgroundColor: isDarkMode ? '#4C0519' : '#FFE4E6' },
+                        { backgroundColor: tema.fondo },
                       ]}
                     >
-                      <Text style={[styles.etiquetaPillRoja, { color: isDarkMode ? '#FB7185' : '#E11D48' }]}>
+                      <Text style={[styles.etiquetaPillRoja, { color: tema.peligro }]}>
                         Desaprobados
                       </Text>
-                      <Text style={[styles.valorPillRoja, { color: isDarkMode ? '#FB7185' : '#E11D48' }]}>
+                      <Text style={[styles.valorPillRoja, { color: tema.peligro }]}>
                         {pctDesaprobados}%
                       </Text>
                     </View>
@@ -454,18 +459,18 @@ export default function NotasEstadisticasScreen() {
                   </View>
 
                   <View style={styles.filaConteos}>
-                    <Text style={[styles.textoConteo, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+                    <Text style={[styles.textoConteo, { color: tema.textoSecundario }]}>
                       {aprobados} aprobados
                     </Text>
-                    <Text style={[styles.textoConteo, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+                    <Text style={[styles.textoConteo, { color: tema.textoSecundario }]}>
                       {desaprobados} desaprobados
                     </Text>
                   </View>
                 </>
               ) : (
                 <View style={styles.contenedorSinDatos}>
-                  <Ionicons name="cloud-upload-outline" size={32} color="#94A3B8" />
-                  <Text style={[styles.textoSinDatos, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+                  <Ionicons name="cloud-upload-outline" size={32} color={tema.textoSecundario} />
+                  <Text style={[styles.textoSinDatos, { color: tema.textoSecundario }]}>
                     Sube un archivo Excel o CSV para calcular el porcentaje de aprobados y desaprobados.
                   </Text>
                 </View>
@@ -478,13 +483,13 @@ export default function NotasEstadisticasScreen() {
                 style={[
                   styles.botonReiniciar,
                   {
-                    backgroundColor: isDarkMode ? '#451A1A' : '#FEF2F2',
-                    borderColor: isDarkMode ? '#7F1D1D' : '#FECACA',
+                    backgroundColor: tema.fondo,
+                    borderColor: tema.borde,
                   },
                 ]}
                 onPress={handleLimpiarDatos}
               >
-                <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                <Ionicons name="trash-outline" size={16} color={tema.peligro} />
                 <Text style={styles.textoBotonReiniciar}>Borrar datos y subir nuevo archivo</Text>
               </TouchableOpacity>
             )}
@@ -501,58 +506,58 @@ export default function NotasEstadisticasScreen() {
               style={[
                 styles.dropzone,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#FAFAFA',
-                  borderColor: isDarkMode ? '#334155' : '#CBD5E1',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
                 },
               ]}
               onPress={handleSeleccionarArchivo}
             >
-              <Ionicons name="document-text-outline" size={26} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
-              <Text style={[styles.tituloDropzone, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Ionicons name="document-text-outline" size={26} color={tema.texto} />
+              <Text style={[styles.tituloDropzone, { color: tema.texto }]}>
                 {nombreArchivo ? nombreArchivo : 'Subir archivo de notas'}
               </Text>
-              <Text style={[styles.subtituloDropzone, { color: isDarkMode ? '#94A3B8' : '#94A3B8' }]}>
+              <Text style={[styles.subtituloDropzone, { color: tema.textoSecundario }]}>
                 Excel (.xlsx) o CSV
               </Text>
             </TouchableOpacity>
 
             <View style={styles.filaInput}>
-              <Text style={[styles.labelInput, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+              <Text style={[styles.labelInput, { color: tema.texto }]}>
                 Eleccion de fila a analizar
               </Text>
               <TextInput
                 style={[
                   styles.inputChico,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    backgroundColor: tema.fondo,
+                    color: tema.texto,
                   },
                 ]}
                 value={filaAnalizar}
                 onChangeText={setFilaAnalizar}
                 placeholder="F2"
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={tema.textoSecundario}
                 autoCapitalize="characters"
               />
             </View>
 
             <View style={styles.filaInput}>
-              <Text style={[styles.labelInput, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+              <Text style={[styles.labelInput, { color: tema.texto }]}>
                 Nota minima aprobatoria
               </Text>
               <TextInput
                 style={[
                   styles.inputChico,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    backgroundColor: tema.fondo,
+                    color: tema.texto,
                   },
                 ]}
                 value={notaMinima}
                 keyboardType="numeric"
                 onChangeText={setNotaMinima}
                 placeholder="14"
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={tema.textoSecundario}
               />
             </View>
           </View>
@@ -566,13 +571,13 @@ export default function NotasEstadisticasScreen() {
                 style={[
                   styles.botonReiniciar,
                   {
-                    backgroundColor: isDarkMode ? '#451A1A' : '#FEF2F2',
-                    borderColor: isDarkMode ? '#7F1D1D' : '#FECACA',
+                    backgroundColor: tema.fondo,
+                    borderColor: tema.borde,
                   },
                 ]}
                 onPress={handleLimpiarDatos}
               >
-                <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                <Ionicons name="trash-outline" size={16} color={tema.peligro} />
                 <Text style={styles.textoBotonReiniciar}>Restablecer campos a cero</Text>
               </TouchableOpacity>
             )}
@@ -585,60 +590,60 @@ export default function NotasEstadisticasScreen() {
             )}
 
             <View style={styles.filaInput}>
-              <Text style={[styles.labelInput, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+              <Text style={[styles.labelInput, { color: tema.texto }]}>
                 Numero de aprobados
               </Text>
               <TextInput
                 style={[
                   styles.inputChico,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    backgroundColor: tema.fondo,
+                    color: tema.texto,
                   },
                 ]}
                 keyboardType="numeric"
                 value={aprobados === 0 ? '' : String(aprobados)}
                 placeholder="0"
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={tema.textoSecundario}
                 onChangeText={(t) => setAprobados(parseInt(t, 10) || 0)}
               />
             </View>
 
             <View style={styles.filaInput}>
-              <Text style={[styles.labelInput, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+              <Text style={[styles.labelInput, { color: tema.texto }]}>
                 Numero de desaprobados
               </Text>
               <TextInput
                 style={[
                   styles.inputChico,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    backgroundColor: tema.fondo,
+                    color: tema.texto,
                   },
                 ]}
                 keyboardType="numeric"
                 value={desaprobados === 0 ? '' : String(desaprobados)}
                 placeholder="0"
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={tema.textoSecundario}
                 onChangeText={(t) => setDesaprobados(parseInt(t, 10) || 0)}
               />
             </View>
 
             <View style={styles.filaInput}>
-              <Text style={[styles.labelInput, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+              <Text style={[styles.labelInput, { color: tema.texto }]}>
                 Nota minima aprobatoria
               </Text>
               <TextInput
                 style={[
                   styles.inputChico,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    backgroundColor: tema.fondo,
+                    color: tema.texto,
                   },
                 ]}
                 keyboardType="numeric"
                 value={notaMinima}
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={tema.textoSecundario}
                 onChangeText={setNotaMinima}
               />
             </View>
@@ -647,20 +652,20 @@ export default function NotasEstadisticasScreen() {
 
         {/* SELECTOR DE TIPO DE GRÁFICO */}
         <View style={styles.contenedorTipoGrafico}>
-          <Text style={[styles.tituloTipoGrafico, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+          <Text style={[styles.tituloTipoGrafico, { color: tema.textoSecundario }]}>
             Tipo de grafico
           </Text>
           <View style={styles.filaBotonesGrafico}>
             <TouchableOpacity
               style={[
                 styles.botonGraficoPill,
-                { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-                tipoGrafico === 'pastel' && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+                { backgroundColor: tema.fondo },
+                tipoGrafico === 'pastel' && { backgroundColor: tema.fondo },
               ]}
               onPress={() => toggleTipoGrafico('pastel')}
             >
-              <Ionicons name="pie-chart" size={16} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
-              <Text style={[styles.textoBotonGrafico, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Ionicons name="pie-chart" size={16} color={tema.texto} />
+              <Text style={[styles.textoBotonGrafico, { color: tema.texto }]}>
                 Pastel
               </Text>
             </TouchableOpacity>
@@ -668,13 +673,13 @@ export default function NotasEstadisticasScreen() {
             <TouchableOpacity
               style={[
                 styles.botonGraficoPill,
-                { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-                tipoGrafico === 'barras' && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+                { backgroundColor: tema.fondo },
+                tipoGrafico === 'barras' && { backgroundColor: tema.fondo },
               ]}
               onPress={() => toggleTipoGrafico('barras')}
             >
-              <Ionicons name="bar-chart" size={16} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
-              <Text style={[styles.textoBotonGrafico, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Ionicons name="bar-chart" size={16} color={tema.texto} />
+              <Text style={[styles.textoBotonGrafico, { color: tema.texto }]}>
                 Barras
               </Text>
             </TouchableOpacity>
@@ -682,13 +687,13 @@ export default function NotasEstadisticasScreen() {
             <TouchableOpacity
               style={[
                 styles.botonGraficoPill,
-                { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-                tipoGrafico === 'segmentada' && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+                { backgroundColor: tema.fondo },
+                tipoGrafico === 'segmentada' && { backgroundColor: tema.fondo },
               ]}
               onPress={() => toggleTipoGrafico('segmentada')}
             >
-              <Ionicons name="stats-chart" size={16} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
-              <Text style={[styles.textoBotonGrafico, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Ionicons name="stats-chart" size={16} color={tema.texto} />
+              <Text style={[styles.textoBotonGrafico, { color: tema.texto }]}>
                 barra segmentada
               </Text>
             </TouchableOpacity>
@@ -697,7 +702,7 @@ export default function NotasEstadisticasScreen() {
 
         {/* BOTÓN CONFIRMAR Y GUARDAR */}
         <TouchableOpacity
-          style={[styles.botonConfirmar, { backgroundColor: isDarkMode ? '#0284C7' : '#0EA5E9' }]}
+          style={[styles.botonConfirmar, { backgroundColor: tema.botonFondo }]}
           onPress={handleGuardar}
         >
           <Text style={styles.textoBotonConfirmar}>Confirmar y guardar</Text>
@@ -707,7 +712,7 @@ export default function NotasEstadisticasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   safeArea: {
     flex: 1,
   },
@@ -732,15 +737,14 @@ const styles = StyleSheet.create({
     marginRight: 38,
   },
   tituloGrande: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 18,
   },
   tituloVerde: {
-    color: '#22C55E',
+    color: t.texto,
   },
   tituloNegro: {},
   subtitulo: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
     marginTop: 2,
   },
   scrollContenido: {
@@ -759,15 +763,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   textoTab: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
   },
   seccion: {
     width: '100%',
   },
   textoNotaMinima: {
     textAlign: 'center',
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
     marginBottom: 8,
   },
   cardResumen: {
@@ -789,23 +792,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   textoBotonReiniciar: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#EF4444',
+    fontFamily: fuentes.textoFuerte, fontSize: 12,
+    color: t.peligro,
   },
   contenedorSinDatos: {
     alignItems: 'center',
     paddingVertical: 14,
   },
   textoSinDatos: {
-    fontSize: 12,
+    fontFamily: fuentes.texto, fontSize: 12,
     textAlign: 'center',
     marginTop: 6,
     paddingHorizontal: 12,
   },
   tituloCard: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
     marginBottom: 10,
   },
   filaPorcentajes: {
@@ -815,7 +816,7 @@ const styles = StyleSheet.create({
   },
   pillAprobados: {
     flex: 1,
-    backgroundColor: '#22C55E',
+    backgroundColor: t.botonFondo,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -824,14 +825,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   etiquetaPillBlanca: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '600',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
   },
   valorPillBlanca: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
   },
   pillDesaprobados: {
     flex: 1,
@@ -843,12 +842,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   etiquetaPillRoja: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
   },
   valorPillRoja: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
   },
   barraProporcionalContenedor: {
     flexDirection: 'row',
@@ -858,17 +855,17 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   barraSegmentoVerde: {
-    backgroundColor: '#22C55E',
+    backgroundColor: t.botonFondo,
   },
   barraSegmentoRojo: {
-    backgroundColor: '#E11D48',
+    backgroundColor: t.peligro,
   },
   filaConteos: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   textoConteo: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
   },
   dropzone: {
     borderWidth: 1.5,
@@ -880,12 +877,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tituloDropzone: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
     marginTop: 6,
   },
   subtituloDropzone: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
     marginTop: 2,
   },
   filaInput: {
@@ -895,16 +891,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   labelInput: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 13,
   },
   inputChico: {
     width: 90,
     height: 36,
     borderRadius: 10,
     textAlign: 'center',
-    fontWeight: '600',
-    fontSize: 13,
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
   },
   areaGraficoContenedor: {
     marginVertical: 10,
@@ -931,7 +925,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   textoLeyenda: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
   },
   pastelContenedor: {
     alignItems: 'center',
@@ -947,10 +941,10 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   pastelSemicirculoIzquierdo: {
-    backgroundColor: '#2DD4BF',
+    backgroundColor: t.botonFondo,
   },
   pastelSemicirculoDerecho: {
-    backgroundColor: '#F43F5E',
+    backgroundColor: t.peligro,
   },
   pastelBadgeAprob: {
     position: 'absolute',
@@ -963,9 +957,8 @@ const styles = StyleSheet.create({
     top: 50,
   },
   pastelBadgeTexto: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 10,
     textAlign: 'center',
   },
   barrasGraficoContenedor: {
@@ -987,8 +980,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   labelValorBarra: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
     marginBottom: 4,
   },
   barraFisica: {
@@ -997,8 +989,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 6,
   },
   nombreBarra: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
     marginTop: 6,
   },
   graficoSegmentadoBox: {
@@ -1017,8 +1008,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   tituloTipoGrafico: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 12,
     marginBottom: 8,
   },
   filaBotonesGrafico: {
@@ -1036,8 +1026,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   textoBotonGrafico: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
   },
   botonConfirmar: {
     width: '100%',
@@ -1047,8 +1036,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textoBotonConfirmar: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 15,
   },
 });

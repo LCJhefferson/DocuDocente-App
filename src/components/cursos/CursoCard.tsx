@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useTheme } from '../../context/ThemeContext';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { fuentes, radios, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../hooks/useTema';
 import { Curso } from '../../models/Curso';
 
 interface CursoCardProps {
@@ -12,126 +13,67 @@ interface CursoCardProps {
   onEliminar: (curso: Curso) => void;
 }
 
-export const CursoCard: React.FC<CursoCardProps> = ({
-  curso,
-  onPress,
-  onEditar,
-  onGenerarReporte,
-  onEliminar,
-}) => {
-  const { isDarkMode } = useTheme();
-  const colorIconoNeutral = isDarkMode ? '#CBD5E1' : '#334155';
-  const fondoBotonNeutral = isDarkMode ? '#1E293B' : '#F1F5F9';
+export const CursoCard: React.FC<CursoCardProps> = ({ curso, onPress, onEditar, onGenerarReporte, onEliminar }) => {
+  const tema = useTema();
+  const estilos = useEstilos(crearEstilos);
+  const detalles = [curso.ciclo && `${curso.ciclo} ciclo`, curso.semestre, curso.codigo].filter(Boolean).join(' · ');
+
+  const acciones = [
+    { icono: 'create-outline', etiqueta: 'Editar curso', color: tema.texto, alPulsar: onEditar },
+    { icono: 'document-text-outline', etiqueta: 'Generar reporte', color: tema.texto, alPulsar: onGenerarReporte },
+    { icono: 'trash-outline', etiqueta: 'Eliminar curso', color: tema.peligro, alPulsar: onEliminar },
+  ] as const;
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.card,
-        {
-          backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-          borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-        },
-      ]}
-      onPress={onPress}
-      activeOpacity={0.85}
-    >
-      <View style={styles.infoContainer}>
-        <Text
-          style={[styles.nombre, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}
-          numberOfLines={1}
-        >
-          {curso.nombre}
-        </Text>
-        <Text style={[styles.detalle, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-          {[
-            curso.ciclo ? `${curso.ciclo} ciclo` : null,
-            curso.semestre ? curso.semestre : null,
-            curso.codigo ? curso.codigo : null,
-          ]
-            .filter(Boolean)
-            .join(' • ')}
-        </Text>
+    <TouchableOpacity style={estilos.tarjeta} activeOpacity={0.85} onPress={onPress}>
+      <View style={estilos.textos}>
+        <Text style={estilos.nombre} numberOfLines={2}>{curso.nombre}</Text>
+        {!!detalles && <Text style={estilos.detalles}>{detalles}</Text>}
       </View>
-
-      <View style={styles.accionesContainer}>
-        {/* Editar curso */}
-        <TouchableOpacity
-          style={[styles.botonAccion, { backgroundColor: fondoBotonNeutral }]}
-          onPress={(e) => {
-            e.stopPropagation();
-            onEditar(curso);
-          }}
-          accessibilityLabel="Editar curso"
-          activeOpacity={0.75}
-        >
-          <Ionicons name="create-outline" size={18} color={colorIconoNeutral} />
-        </TouchableOpacity>
-
-        {/* Generar reporte */}
-        <TouchableOpacity
-          style={[styles.botonAccion, { backgroundColor: fondoBotonNeutral }]}
-          onPress={(e) => {
-            e.stopPropagation();
-            onGenerarReporte(curso);
-          }}
-          accessibilityLabel="Generar reporte"
-          activeOpacity={0.75}
-        >
-          <Ionicons name="document-text-outline" size={18} color={colorIconoNeutral} />
-        </TouchableOpacity>
-
-        {/* Eliminar curso (tachito en rojito) */}
-        <TouchableOpacity
-          style={[
-            styles.botonAccion,
-            { backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.16)' : '#FEF2F2' },
-          ]}
-          onPress={(e) => {
-            e.stopPropagation();
-            onEliminar(curso);
-          }}
-          accessibilityLabel="Eliminar curso"
-          activeOpacity={0.75}
-        >
-          <Ionicons name="trash-outline" size={18} color="#EF4444" />
-        </TouchableOpacity>
+      <View style={estilos.acciones}>
+        {acciones.map((a) => (
+          <TouchableOpacity
+            key={a.etiqueta}
+            style={estilos.botonAccion}
+            onPress={(e) => {
+              e.stopPropagation();
+              a.alPulsar(curso);
+            }}
+            accessibilityLabel={a.etiqueta}
+            activeOpacity={0.75}
+          >
+            <Ionicons name={a.icono} size={18} color={a.color} />
+          </TouchableOpacity>
+        ))}
       </View>
     </TouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+const crearEstilos = (t: Tema) => ({
+  tarjeta: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: t.superficie,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
+    borderColor: t.borde,
+    borderRadius: radios.tarjeta,
+    paddingVertical: 16,
+    paddingLeft: 18,
+    paddingRight: 12,
     marginBottom: 12,
+    gap: 10,
   },
-  infoContainer: {
-    flex: 1,
-    marginRight: 10,
-  },
-  nombre: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  detalle: {
-    fontSize: 12,
-    marginTop: 3,
-  },
-  accionesContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
+  textos: { flex: 1 },
+  nombre: { fontFamily: fuentes.textoFuerte, fontSize: 16, color: t.texto },
+  detalles: { fontFamily: fuentes.texto, fontSize: 13, color: t.textoSecundario, marginTop: 3 },
+  acciones: { flexDirection: 'row' as const, gap: 6 },
   botonAccion: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: t.fondo,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
 });

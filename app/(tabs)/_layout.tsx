@@ -1,157 +1,81 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fuentes } from '../../constants/tema';
 import { useTheme } from '../../src/context/ThemeContext';
 
+type NombreIcono = keyof typeof Ionicons.glyphMap;
+
+// Pestañas en el orden en que aparecen en la barra
+const PESTANAS: { name: string; title: string; icono: NombreIcono }[] = [
+  { name: 'extracurriculares', title: 'Extracurriculares', icono: 'basketball-outline' },
+  { name: 'index', title: 'Curso', icono: 'school-outline' },
+  { name: 'two', title: 'Informes', icono: 'document-text-outline' },
+  { name: 'plantillas', title: 'Plantillas', icono: 'copy-outline' },
+];
+
 export default function TabLayout() {
-  const { isDarkMode } = useTheme();
+  const { tema } = useTheme();
+  // Alto de la barra del sistema: ~48 con botones, ~16 con gestos, 0 si no hay.
+  // Se suma a la barra para que los botones del celular no tapen las pestañas.
+  const { bottom } = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: isDarkMode ? '#38BDF8' : '#002840',
-        tabBarInactiveTintColor: isDarkMode ? '#94A3B8' : '#5A7382',
+        // Blanco y negro; el azul solo marca la pestaña activa (icono y punto)
+        tabBarActiveTintColor: tema.texto,
+        tabBarInactiveTintColor: tema.textoSecundario,
         tabBarStyle: [
           styles.tabBar,
-          {
-            backgroundColor: isDarkMode ? '#0F172A' : '#E1F3FB',
-            borderTopColor: isDarkMode ? '#1E293B' : 'transparent',
-          },
+          { height: ALTO_BARRA + bottom, paddingBottom: bottom + 6, backgroundColor: tema.superficie, borderTopColor: tema.borde },
         ],
         tabBarLabelStyle: styles.tabBarLabel,
       }}
     >
-      {/* 1. Extracurriculares */}
-      <Tabs.Screen
-        name="extracurriculares"
-        options={{
-          title: 'Extracurriculares',
-          // @ts-ignore
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.contenedorIcono,
-                focused && [
-                  styles.iconoActivo,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
-                ],
-              ]}
-            >
-              <Ionicons
-                name="basketball-outline"
-                size={20}
-                color={focused ? (isDarkMode ? '#38BDF8' : '#002840') : color}
-              />
-            </View>
-          ),
-        }}
-      />
-
-      {/* 2. Curso (Index Principal) */}
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Curso',
-          // @ts-ignore
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.contenedorIcono,
-                focused && [
-                  styles.iconoActivo,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
-                ],
-              ]}
-            >
-              <Ionicons
-                name="school-outline"
-                size={20}
-                color={focused ? (isDarkMode ? '#38BDF8' : '#002840') : color}
-              />
-            </View>
-          ),
-        }}
-      />
-
-      {/* 3. Informes */}
-      <Tabs.Screen
-        name="two"
-        options={{
-          title: 'Informes',
-          // @ts-ignore
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.contenedorIcono,
-                focused && [
-                  styles.iconoActivo,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
-                ],
-              ]}
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={20}
-                color={focused ? (isDarkMode ? '#38BDF8' : '#002840') : color}
-              />
-            </View>
-          ),
-        }}
-      />
-
-      {/* 4. Plantillas */}
-      <Tabs.Screen
-        name="plantillas"
-        options={{
-          title: 'Plantillas',
-          // @ts-ignore
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={[
-                styles.contenedorIcono,
-                focused && [
-                  styles.iconoActivo,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
-                ],
-              ]}
-            >
-              <Ionicons
-                name="copy-outline"
-                size={20}
-                color={focused ? (isDarkMode ? '#38BDF8' : '#002840') : color}
-              />
-            </View>
-          ),
-        }}
-      />
+      {PESTANAS.map(({ name, title, icono }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarIcon: ({ focused }) => (
+              <View style={styles.contenedorIcono}>
+                <Ionicons name={icono} size={21} color={focused ? tema.acento : tema.textoSecundario} />
+                <View style={[styles.punto, { backgroundColor: focused ? tema.acento : 'transparent' }]} />
+              </View>
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
 
+const ALTO_BARRA = 60;
+
 const styles = StyleSheet.create({
   tabBar: {
-    borderTopWidth: 0,
-    height: Platform.OS === 'ios' ? 82 : 64,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 8,
     elevation: 0,
     shadowOpacity: 0,
   },
   tabBarLabel: {
+    fontFamily: fuentes.textoFuerte,
     fontSize: 10.5,
-    fontWeight: '600',
-    fontStyle: 'italic',
     marginTop: 2,
   },
   contenedorIcono: {
-    width: 44,
-    height: 28,
-    justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 14,
+    justifyContent: 'center',
+    gap: 3,
   },
-  iconoActivo: {
-    // Se ajusta dinámicamente arriba según el modo
+  punto: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
   },
 });

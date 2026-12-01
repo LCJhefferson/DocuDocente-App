@@ -349,10 +349,14 @@ export const construirDocumentoDesdePlantilla = async (
     }),
   ];
 
-  const bloqueFirma = (): Bloque[] => {
+  const bloqueFirma = async (): Promise<Bloque[]> => {
     const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
+    const imagen = await leerImagenWord(contenido.firma ?? null);
     return [
-      new Paragraph({ keepNext: true, spacing: { before: 900 }, alignment: AlignmentType.CENTER, children: [new TextRun('____________________________________')] }),
+      ...(imagen
+        ? [new Paragraph({ keepNext: true, spacing: { before: 240 }, alignment: AlignmentType.CENTER, children: [new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 220, 80) })] })]
+        : []),
+      new Paragraph({ keepNext: true, spacing: { before: imagen ? 0 : 900 }, alignment: AlignmentType.CENTER, children: [new TextRun('____________________________________')] }),
       new Paragraph({ keepNext: cargo.length > 0, alignment: AlignmentType.CENTER, children: [new TextRun({ text: nombre ?? '', bold: true })] }),
       ...cargo.map((c) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun(c)] })),
     ];
@@ -404,7 +408,7 @@ export const construirDocumentoDesdePlantilla = async (
       case 'documentacion':
         return conIntro(listaNumeros(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO));
       case 'cierre':
-        return [...parrafos(texto(), true), ...bloqueFirma()];
+        return [...parrafos(texto(), true), ...(await bloqueFirma())];
     }
   };
 

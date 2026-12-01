@@ -4,15 +4,20 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { AlertaHost } from '../src/components/ui/Alerta';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { initDatabase } from '../src/database/client';
+import { asegurarRecordatorioRespaldo, prepararNotificaciones } from '../src/services/notificacionService';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    'Unbounded-Black': require('../assets/fonts/Unbounded-Black.ttf'),
+    'Inter-Regular': require('../assets/fonts/Inter-Regular.ttf'),
+    'Inter-SemiBold': require('../assets/fonts/Inter-SemiBold.ttf'),
   });
 
   const [dbListo, setDbListo] = useState(false);
@@ -74,6 +79,14 @@ function RootLayoutNav() {
     }
   }, [cuentaId, cargando, segments]);
 
+  // Con sesión iniciada: pedir permiso y dejar agendado el recordatorio de copia
+  useEffect(() => {
+    if (!cuentaId) return;
+    prepararNotificaciones()
+      .then((permitido) => (permitido ? asegurarRecordatorioRespaldo() : undefined))
+      .catch((e) => console.warn('[Notificaciones] No se pudieron preparar:', e));
+  }, [cuentaId]);
+
   return (
     <NavigationThemeProvider value={isDarkMode ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerShown: false }}>
@@ -87,6 +100,7 @@ function RootLayoutNav() {
         <Stack.Screen name="informe/nuevo" />
         <Stack.Screen name="+not-found" />
       </Stack>
+      <AlertaHost />
     </NavigationThemeProvider>
   );
 }

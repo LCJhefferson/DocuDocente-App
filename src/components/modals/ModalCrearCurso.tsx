@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  Alert,
   Modal,
   StyleSheet,
   Text,
@@ -9,8 +8,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../ui/Alerta';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
+
+import { fuentes, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../../src/hooks/useTema';
 
 interface ModalCrearCursoProps {
   visible: boolean;
@@ -28,6 +31,8 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -38,7 +43,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
 
   const handleGuardar = () => {
     if (!nombre.trim() || !codigo.trim() || !ciclo.trim() || !semestre.trim()) {
-      Alert.alert('Campos incompletos', 'Por favor, completa todos los campos para crear el curso.');
+      alerta('Campos incompletos', 'Por favor, completa todos los campos para crear el curso.');
       return;
     }
 
@@ -68,7 +73,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
         style={[
           styles.pantallaCompleta,
           {
-            backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
+            backgroundColor: tema.superficie,
             paddingTop: Math.max(insets.top, 12),
             paddingBottom: Math.max(insets.bottom, 12),
           },
@@ -81,15 +86,15 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
             style={[
               styles.botonVolver,
               {
-                backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-                borderColor: isDarkMode ? '#334155' : '#BAE6FD',
+                backgroundColor: tema.superficie,
+                borderColor: tema.borde,
               },
             ]}
             onPress={onClose}
           >
-            <Ionicons name="chevron-back" size={24} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
+            <Ionicons name="chevron-back" size={24} color={tema.texto} />
           </TouchableOpacity>
-          <Text style={[styles.tituloModal, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+          <Text style={[styles.tituloModal, { color: tema.texto }]}>
             Registrar Nuevo Curso
           </Text>
         </View>
@@ -97,20 +102,20 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
         <View style={styles.formularioContainer}>
           {/* CAMPO NOMBRE */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Nombre del Curso
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder="Ej: Programación Móvil"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={tema.textoSecundario}
               value={nombre}
               onChangeText={setNombre}
             />
@@ -118,20 +123,20 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
 
           {/* CAMPO CÓDIGO */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Código
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder="Ej: IS-042"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={tema.textoSecundario}
               value={codigo}
               onChangeText={setCodigo}
             />
@@ -139,20 +144,20 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
 
           {/* CAMPO CICLO */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Ciclo
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder="Ej: VII Ciclo"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={tema.textoSecundario}
               value={ciclo}
               onChangeText={setCiclo}
             />
@@ -160,20 +165,20 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
 
           {/* CAMPO SEMESTRE */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Semestre Académico
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder="Ej: 2026-I"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={tema.textoSecundario}
               value={semestre}
               onChangeText={setSemestre}
             />
@@ -183,7 +188,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
           <TouchableOpacity
             style={[
               styles.botonGuardar,
-              { backgroundColor: isDarkMode ? '#0284C7' : '#2679A8' },
+              { backgroundColor: tema.botonFondo },
             ]}
             onPress={handleGuardar}
           >
@@ -195,7 +200,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   pantallaCompleta: {
     flex: 1,
     paddingHorizontal: 20,
@@ -215,8 +220,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   tituloModal: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 20,
   },
   formularioContainer: {
     marginTop: 20,
@@ -225,8 +229,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
     marginBottom: 8,
   },
   input: {
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 14,
+    fontFamily: fuentes.texto, fontSize: 14,
   },
   botonGuardar: {
     paddingVertical: 16,
@@ -243,8 +246,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   textoBotonGuardar: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 16,
   },
 });

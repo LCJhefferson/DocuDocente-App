@@ -14,6 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Curso } from '../../models/Curso';
 import { ModalAlerta, TipoAlerta } from './ModalAlerta';
 
+import { fuentes, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../../src/hooks/useTema';
+
 interface Props {
   visible: boolean;
   curso: Curso | null;
@@ -36,6 +39,8 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
   onDelete,
   onGenerarReporte,
 }) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const [modoEdicion, setModoEdicion] = useState(false);
   const [editNombre, setEditNombre] = useState('');
   const [editCodigo, setEditCodigo] = useState('');
@@ -155,15 +160,13 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
             <View style={styles.contenidoOpciones}>
               <View style={styles.seccionSuperiorOpciones}>
                 <TouchableOpacity onPress={onClose} style={styles.botonVolverCircle}>
-                  <Ionicons name="chevron-back" size={26} color="#1E293B" />
+                  <Ionicons name="chevron-back" size={26} color={tema.texto} />
                 </TouchableOpacity>
 
                 <View style={styles.contenedorImagenOpciones}>
-                  <Image
-                    source={require('../../../assets/images/arrendajo_opciones_curso.png')}
-                    style={styles.imagenOpciones}
-                    resizeMode="contain"
-                  />
+                  <View style={{ width: 88, height: 88, borderRadius: 26, backgroundColor: tema.superficie, borderWidth: 1, borderColor: tema.borde, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="school-outline" size={40} color={tema.texto} />
+                  </View>
                 </View>
               </View>
 
@@ -187,13 +190,13 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                   activeOpacity={0.8}
                 >
                   <View style={styles.iconoCuadro}>
-                    <Ionicons name="create-outline" size={26} color="#10B981" />
+                    <Ionicons name="create-outline" size={26} color={tema.texto} />
                   </View>
                   <View style={styles.textoOpcionContainer}>
-                    <Text style={[styles.tituloOpcion, { color: '#059669' }]}>Editar curso</Text>
+                    <Text style={[styles.tituloOpcion, { color: tema.texto }]}>Editar curso</Text>
                     <Text style={styles.subtituloOpcion}>Modificar nombre, ciclo o código</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={22} color="#64748B" />
+                  <Ionicons name="chevron-forward" size={22} color={tema.textoSecundario} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -202,13 +205,13 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                   activeOpacity={0.8}
                 >
                   <View style={styles.iconoCuadro}>
-                    <Ionicons name="document-text-outline" size={26} color="#0284C7" />
+                    <Ionicons name="document-text-outline" size={26} color={tema.acento} />
                   </View>
                   <View style={styles.textoOpcionContainer}>
-                    <Text style={[styles.tituloOpcion, { color: '#0284C7' }]}>Generar Reporte</Text>
+                    <Text style={[styles.tituloOpcion, { color: tema.acento }]}>Generar Reporte</Text>
                     <Text style={styles.subtituloOpcion}>Aplicar filtros y exportar PDF/Word</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={22} color="#64748B" />
+                  <Ionicons name="chevron-forward" size={22} color={tema.textoSecundario} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -217,13 +220,13 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                   activeOpacity={0.8}
                 >
                   <View style={styles.iconoCuadro}>
-                    <Ionicons name="trash-outline" size={26} color="#EF4444" />
+                    <Ionicons name="trash-outline" size={26} color={tema.peligro} />
                   </View>
                   <View style={styles.textoOpcionContainer}>
-                    <Text style={[styles.tituloOpcion, { color: '#EF4444' }]}>Eliminar curso</Text>
+                    <Text style={[styles.tituloOpcion, { color: tema.peligro }]}>Eliminar curso</Text>
                     <Text style={styles.subtituloOpcion}>Borrar este curso permanentemente</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={22} color="#64748B" />
+                  <Ionicons name="chevron-forward" size={22} color={tema.textoSecundario} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -234,7 +237,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                   onPress={regresarDeEdicion}
                   style={styles.botonVolverCircleEdicion}
                 >
-                  <Ionicons name="chevron-back" size={24} color="#1E293B" />
+                  <Ionicons name="chevron-back" size={24} color={tema.texto} />
                 </TouchableOpacity>
                 <Text style={styles.tituloHeaderEdicion}>Editar Curso</Text>
               </View>
@@ -247,7 +250,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                     value={editNombre}
                     onChangeText={setEditNombre}
                     placeholder="Nombre del curso"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={tema.textoSecundario}
                   />
 
                   <View style={styles.filaCampos}>
@@ -258,7 +261,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                         value={editCiclo}
                         onChangeText={setEditCiclo}
                         placeholder="Ciclo"
-                        placeholderTextColor="#94A3B8"
+                        placeholderTextColor={tema.textoSecundario}
                       />
                     </View>
 
@@ -269,7 +272,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                         value={editSemestre}
                         onChangeText={setEditSemestre}
                         placeholder="Semestre"
-                        placeholderTextColor="#94A3B8"
+                        placeholderTextColor={tema.textoSecundario}
                       />
                     </View>
                   </View>
@@ -280,7 +283,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                     value={editCodigo}
                     onChangeText={setEditCodigo}
                     placeholder="Código"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={tema.textoSecundario}
                   />
                 </View>
 
@@ -298,7 +301,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                     disabled={actualizando}
                   >
                     {actualizando ? (
-                      <ActivityIndicator color="#FFFFFF" />
+                      <ActivityIndicator color={tema.botonTexto} />
                     ) : (
                       <Text style={styles.textoBotonGuardar}>Guardar</Text>
                     )}
@@ -323,10 +326,10 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   modalPantallaCompleta: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
   },
   contenidoOpciones: {
     flex: 1,
@@ -348,9 +351,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
     borderWidth: 1.2,
-    borderColor: '#38BDF8',
+    borderColor: t.borde,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -365,7 +368,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   tarjetaResumenCurso: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: t.fondo,
     borderRadius: 24,
     paddingVertical: 18,
     paddingHorizontal: 20,
@@ -373,20 +376,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: t.borde,
   },
   resumenNombre: {
-    fontSize: 18,
-    color: '#0F172A',
+    fontFamily: fuentes.textoFuerte, fontSize: 18,
+    color: t.texto,
     textAlign: 'center',
-    fontWeight: '700',
   },
   resumenDetalle: {
-    fontSize: 14,
-    color: '#0284C7',
+    fontFamily: fuentes.texto, fontSize: 14,
+    color: t.acento,
     marginTop: 4,
     textAlign: 'center',
-    fontWeight: '500',
   },
   contenedorOpcionesSeparadas: {
     gap: 14,
@@ -394,12 +395,12 @@ const styles = StyleSheet.create({
   tarjetaOpcionIndividual: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: t.borde,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: t.fondo,
     marginRight: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -419,19 +420,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tituloOpcion: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 16,
   },
   subtituloOpcion: {
-    fontSize: 12,
-    color: '#64748B',
+    fontFamily: fuentes.texto, fontSize: 12,
+    color: t.textoSecundario,
     marginTop: 2,
   },
   contenedorCentroEdicion: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
   },
   headerEdicionSuperior: {
     flexDirection: 'row',
@@ -443,25 +443,24 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
     borderWidth: 1.2,
-    borderColor: '#38BDF8',
+    borderColor: t.borde,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
   },
   tituloHeaderEdicion: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontFamily: fuentes.textoFuerte, fontSize: 20,
+    color: t.texto,
   },
   tarjetaEdicionCentrada: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: t.borde,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
@@ -472,20 +471,19 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   etiqueta: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
+    fontFamily: fuentes.textoFuerte, fontSize: 12,
+    color: t.texto,
     marginBottom: 6,
   },
   entradaTextoEdicion: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: t.fondo,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: t.borde,
     borderRadius: 12,
     padding: 12,
     marginBottom: 14,
-    fontSize: 14,
-    color: '#1E293B',
+    fontFamily: fuentes.texto, fontSize: 14,
+    color: t.texto,
   },
   filaCampos: {
     flexDirection: 'row',
@@ -502,17 +500,17 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   botonCancelar: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: t.fondo,
   },
   botonGuardar: {
-    backgroundColor: '#0284C7',
+    backgroundColor: t.botonFondo,
   },
   textoBotonCancelar: {
-    color: '#475569',
+    color: t.texto,
     fontWeight: '600',
   },
   textoBotonGuardar: {
-    color: '#FFFFFF',
+    color: t.botonTexto,
     fontWeight: '700',
   },
 });

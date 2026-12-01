@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { dropAndRecreateDatabaseDev } from '../database/client';
 import { PerfilDocenteService } from '../services/perfilDocenteService';
-import { DIAS_SIN_RESPALDO, programarRecordatorioRespaldo } from '../services/notificacionService';
+import { actualizarRecordatorioRespaldo } from '../services/notificacionService';
 import { syncService } from '../services/supabase/syncService';
 
 import { fuentes, Tema } from '../../constants/tema';
@@ -86,8 +86,8 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
     try {
       const docenteIdLocal = perfilDocente?.id || cuentaId;
       const res = await syncService.sincronizarTodo(cuentaId, docenteIdLocal);
-      // Copia hecha: el próximo recordatorio vuelve a contar desde hoy
-      programarRecordatorioRespaldo().catch(() => {});
+      // Si ya no queda nada sin subir, se cancela el aviso diario de respaldo
+      actualizarRecordatorioRespaldo([cuentaId, docenteIdLocal]).catch(() => {});
 
       if (onSincronizacionCompletada) {
         onSincronizacionCompletada();
@@ -391,22 +391,8 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
                   </Text>
                 </TouchableOpacity>
                 <Text style={{ fontFamily: fuentes.texto, fontSize: 12, color: tema.textoSecundario, marginTop: 10 }}>
-                  Si pasan {DIAS_SIN_RESPALDO} días sin respaldar, te enviaremos un recordatorio.
+                  Si tienes evidencias sin subir, te lo recordaremos una vez al día a las 7 p. m.
                 </Text>
-                {__DEV__ && (
-                  <TouchableOpacity
-                    onPress={() =>
-                      programarRecordatorioRespaldo(10)
-                        .then(() => alerta('Prueba programada', 'El recordatorio llegará en 10 segundos.'))
-                        .catch(() => alerta('Sin permiso', 'Activa las notificaciones de la app en Ajustes.'))
-                    }
-                    style={{ marginTop: 10 }}
-                  >
-                    <Text style={{ fontFamily: fuentes.textoFuerte, fontSize: 13, color: tema.acento }}>
-                      Probar recordatorio (10 s)
-                    </Text>
-                  </TouchableOpacity>
-                )}
               </View>
             )}
 

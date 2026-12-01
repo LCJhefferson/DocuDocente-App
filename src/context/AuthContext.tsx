@@ -17,6 +17,21 @@ interface AuthContextProps {
 
 const AuthContext = createContext<AuthContextProps>({} as AuthContextProps);
 
+/**
+ * Perfil de la cuenta; si falta (datos de versiones anteriores), lo crea para que las pantallas
+ * que dependen de él (informes, evidencias) no se queden esperando ni fallen por clave foránea.
+ */
+const perfilDe = async (cuentaId: string): Promise<PerfilDocente | null> => {
+  const perfil = await PerfilDocenteService.obtenerPorCuentaId(cuentaId);
+  if (perfil) return perfil;
+  try {
+    return await PerfilDocenteService.crearPerfil({ cuentaId, nombreCompleto: 'Docente', gradoAcademico: 'Mg.' });
+  } catch (error) {
+    console.warn('[AuthContext] La cuenta no tiene perfil y no se pudo crear:', error);
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [cuentaId, setCuentaId] = useState<string | null>(null);
   const [perfilDocente, setPerfilDocente] = useState<PerfilDocente | null>(null);
@@ -32,7 +47,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const idGuardado = await AuthService.obtenerIdCuentaActiva();
       if (idGuardado) {
         setCuentaId(idGuardado);
-        const perfil = await PerfilDocenteService.obtenerPorCuentaId(idGuardado);
+        const perfil = await perfilDe(idGuardado);
         setPerfilDocente(perfil);
       }
     } catch (error) {
@@ -44,21 +59,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const recargarPerfil = async () => {
     if (!cuentaId) return;
-    const perfil = await PerfilDocenteService.obtenerPorCuentaId(cuentaId);
+    const perfil = await perfilDe(cuentaId);
     setPerfilDocente(perfil);
   };
 
   const iniciarSesion = async (credenciales: CredencialesLogin) => {
     const id = await AuthService.iniciarSesion(credenciales);
     setCuentaId(id);
-    const perfil = await PerfilDocenteService.obtenerPorCuentaId(id);
+    const perfil = await perfilDe(id);
     setPerfilDocente(perfil);
   };
 
   const registrarse = async (entrada: EntradaRegistro) => {
     const id = await AuthService.registrarse(entrada);
     setCuentaId(id);
-    const perfil = await PerfilDocenteService.obtenerPorCuentaId(id);
+    const perfil = await perfilDe(id);
     setPerfilDocente(perfil);
   };
 

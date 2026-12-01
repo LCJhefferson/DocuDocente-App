@@ -17,7 +17,12 @@ import { useInformes } from '../../src/hooks/useInformes';
 import { Informe } from '../../src/models/Informe';
 import { formatearFecha } from '../../src/utils/fechas';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 export default function InformesScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const router = useRouter();
   const { cursoId } = useLocalSearchParams<{ cursoId?: string }>();
   const { informes, cargando, cargarInformes, descargarInforme, generandoPdf } = useInformes();
@@ -55,17 +60,17 @@ export default function InformesScreen() {
     <SafeAreaView
       style={[
         styles.contenedorPadre,
-        { backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC' },
+        { backgroundColor: tema.fondo },
       ]}
       edges={['top', 'left', 'right']}
     >
       {/* ENCABEZADO PRINCIPAL */}
       <View style={styles.encabezado}>
         <View style={styles.titulosContenedor}>
-          <Text style={[styles.tituloPagina, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+          <Text style={[styles.tituloPagina, { color: tema.texto }]}>
             Historial de Informes
           </Text>
-          <Text style={[styles.subtituloPagina, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+          <Text style={[styles.subtituloPagina, { color: tema.textoSecundario }]}>
             {informes.length === 1 ? '1 informe generado' : `${informes.length} informes generados`}
           </Text>
         </View>
@@ -76,22 +81,22 @@ export default function InformesScreen() {
         style={[
           styles.contenedorBuscador,
           {
-            backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-            borderColor: isDarkMode ? '#334155' : '#CBD5E1',
+            backgroundColor: tema.superficie,
+            borderColor: tema.borde,
           },
         ]}
       >
-        <Ionicons name="search-outline" size={20} color="#94A3B8" style={styles.iconoBuscador} />
+        <Ionicons name="search-outline" size={20} color={tema.textoSecundario} style={styles.iconoBuscador} />
         <TextInput
-          style={[styles.inputBuscador, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}
+          style={[styles.inputBuscador, { color: tema.texto }]}
           placeholder="Buscar por curso o N° informe..."
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={tema.textoSecundario}
           value={busqueda}
           onChangeText={setBusqueda}
         />
         {busqueda.length > 0 && (
           <TouchableOpacity onPress={() => setBusqueda('')}>
-            <Ionicons name="close-circle" size={18} color="#94A3B8" />
+            <Ionicons name="close-circle" size={18} color={tema.textoSecundario} />
           </TouchableOpacity>
         )}
       </View>
@@ -99,8 +104,8 @@ export default function InformesScreen() {
       {/* LISTADO DE INFORMES */}
       {cargando ? (
         <View style={styles.cargandoContenedor}>
-          <ActivityIndicator size="large" color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-          <Text style={[styles.textoCargando, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+          <ActivityIndicator size="large" color={tema.acento} />
+          <Text style={[styles.textoCargando, { color: tema.textoSecundario }]}>
             Cargando historial...
           </Text>
         </View>
@@ -124,19 +129,19 @@ export default function InformesScreen() {
               <View
                 style={[
                   styles.vacioIconoCirculo,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#E0F2FE' },
+                  { backgroundColor: tema.fondo },
                 ]}
               >
                 <Ionicons
                   name={busqueda ? 'search-outline' : 'document-text-outline'}
                   size={36}
-                  color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                  color={tema.acento}
                 />
               </View>
-              <Text style={[styles.textoVacio, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Text style={[styles.textoVacio, { color: tema.texto }]}>
                 {busqueda ? 'Sin resultados encontrados' : 'No hay informes registrados'}
               </Text>
-              <Text style={[styles.ayudaVacio, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+              <Text style={[styles.ayudaVacio, { color: tema.textoSecundario }]}>
                 {busqueda
                   ? `No se encontraron coincidencias para "${busqueda}".`
                   : 'Ve a la pestaña de Cursos, presiona los tres puntos de un curso y selecciona "Generar Reporte".'}
@@ -157,13 +162,16 @@ interface PropsTarjeta {
   onDescargar: () => void;
 }
 
-const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescargar }: PropsTarjeta) => (
+const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescargar }: PropsTarjeta) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
+  return (
   <TouchableOpacity
     style={[
       styles.tarjetaCard,
       {
-        backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-        borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+        backgroundColor: tema.superficie,
+        borderColor: tema.borde,
       },
     ]}
     onPress={onPress}
@@ -173,17 +181,17 @@ const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescarg
     <View
       style={[
         styles.iconoDocumentoBadge,
-        { backgroundColor: isDarkMode ? '#0F172A' : '#E0F2FE' },
+        { backgroundColor: tema.fondo },
       ]}
     >
-      <Ionicons name="document-text" size={22} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+      <Ionicons name="document-text" size={22} color={tema.acento} />
     </View>
 
     {/* Detalle del informe */}
     <View style={styles.infoContenedor}>
       <View style={styles.filaEncabezadoCard}>
         <Text
-          style={[styles.numeroInformeText, { color: isDarkMode ? '#38BDF8' : '#0284C7' }]}
+          style={[styles.numeroInformeText, { color: tema.acento }]}
           numberOfLines={1}
         >
           {informe.numeroInforme ? `Informe N° ${informe.numeroInforme}` : 'Informe Académico'}
@@ -191,13 +199,13 @@ const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescarg
         <View
           style={[
             styles.pillBadge,
-            { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' },
+            { backgroundColor: tema.fondo },
           ]}
         >
           <Text
             style={[
               styles.pillBadgeTexto,
-              { color: isDarkMode ? '#CBD5E1' : '#475569' },
+              { color: tema.texto },
             ]}
           >
             PDF
@@ -205,13 +213,13 @@ const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescarg
         </View>
       </View>
 
-      <Text style={[styles.cursoNombreText, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]} numberOfLines={1}>
+      <Text style={[styles.cursoNombreText, { color: tema.texto }]} numberOfLines={1}>
         {informe.nombreCurso}
       </Text>
 
       <View style={styles.filaFechaText}>
-        <Ionicons name="calendar-outline" size={13} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-        <Text style={[styles.fechaText, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+        <Ionicons name="calendar-outline" size={13} color={tema.textoSecundario} />
+        <Text style={[styles.fechaText, { color: tema.textoSecundario }]}>
           {formatearFecha(informe.creadoEn)}
         </Text>
       </View>
@@ -222,8 +230,8 @@ const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescarg
       style={[
         styles.botonAccionDescargar,
         {
-          backgroundColor: isDarkMode ? '#0F172A' : '#F0F9FF',
-          borderColor: isDarkMode ? '#334155' : '#BAE6FD',
+          backgroundColor: tema.fondo,
+          borderColor: tema.borde,
         },
         deshabilitado && styles.botonAccionDeshabilitado,
       ]}
@@ -234,13 +242,14 @@ const TarjetaInforme = ({ informe, deshabilitado, isDarkMode, onPress, onDescarg
       <Ionicons
         name="cloud-download-outline"
         size={20}
-        color={deshabilitado ? '#94A3B8' : (isDarkMode ? '#38BDF8' : '#0284C7')}
+        color={deshabilitado ? tema.textoSecundario : tema.acento}
       />
     </TouchableOpacity>
   </TouchableOpacity>
-);
+  );
+};
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   contenedorPadre: {
     flex: 1,
   },
@@ -256,13 +265,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tituloPagina: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 22,
   },
   subtituloPagina: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 13,
     marginTop: 2,
   },
   contenedorBuscador: {
@@ -281,7 +287,7 @@ const styles = StyleSheet.create({
   },
   inputBuscador: {
     flex: 1,
-    fontSize: 14,
+    fontFamily: fuentes.texto, fontSize: 14,
   },
   listaContenido: {
     paddingHorizontal: 20,
@@ -320,8 +326,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   numeroInformeText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 12,
     textTransform: 'uppercase',
   },
   pillBadge: {
@@ -330,12 +335,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   pillBadgeTexto: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 10,
   },
   cursoNombreText: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 15,
     marginBottom: 4,
   },
   filaFechaText: {
@@ -344,8 +347,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fechaText: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 12,
   },
   botonAccionDescargar: {
     width: 38,
@@ -357,8 +359,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   botonAccionDeshabilitado: {
-    backgroundColor: '#F1F5F9',
-    borderColor: '#E2E8F0',
+    backgroundColor: t.fondo,
+    borderColor: t.borde,
   },
   cargandoContenedor: {
     marginTop: 60,
@@ -366,8 +368,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   textoCargando: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 14,
   },
   vacioContenedor: {
     alignItems: 'center',
@@ -384,12 +385,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   textoVacio: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 16,
     marginBottom: 6,
   },
   ayudaVacio: {
-    fontSize: 13,
+    fontFamily: fuentes.texto, fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
   },

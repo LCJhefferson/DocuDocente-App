@@ -14,6 +14,9 @@ import { InformeService } from '../../src/services/informeService';
 import { plantillaService } from '../../src/services/plantillaService';
 import { reemplazarMarcadores } from '../../src/utils/informeTexto';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 type Opcion = { id: string; plantillaId: string | null; nombre: string; definicion: DefinicionPlantilla };
 
 const TEXTOS_LIBRES: { tipo: TipoSeccion; etiqueta: string; ayuda: string }[] = [
@@ -23,6 +26,8 @@ const TEXTOS_LIBRES: { tipo: TipoSeccion; etiqueta: string; ayuda: string }[] = 
 ];
 
 export default function NuevoInformeScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const router = useRouter();
   const { cursoId } = useLocalSearchParams<{ cursoId?: string }>();
   const { perfilDocente } = useAuth();
@@ -142,15 +147,29 @@ export default function NuevoInformeScreen() {
     }
   };
 
+  if (!perfilDocente) {
+    // Sin perfil no hay plantillas que cargar: mostrar el motivo en vez de quedarse cargando
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: tema.fondo }}>
+        <Text style={{ fontFamily: fuentes.textoFuerte, fontSize: 16, color: tema.texto, textAlign: 'center' }}>
+          No encontramos tu perfil de docente.
+        </Text>
+        <Text style={{ fontFamily: fuentes.texto, fontSize: 14, color: tema.textoSecundario, textAlign: 'center', marginTop: 8 }}>
+          Cierra sesión y vuelve a entrar para crearlo.
+        </Text>
+      </View>
+    );
+  }
+
   if (!opcion) {
-    return <ActivityIndicator style={{ flex: 1 }} color="#1E88E5" />;
+    return <ActivityIndicator style={{ flex: 1, backgroundColor: tema.fondo }} color={tema.acento} />;
   }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="arrow-back" size={24} color="#0F172A" />
+          <Ionicons name="arrow-back" size={24} color={tema.texto} />
         </TouchableOpacity>
         <Text style={styles.titulo}>Nuevo informe</Text>
         <View style={{ width: 24 }} />
@@ -161,7 +180,7 @@ export default function NuevoInformeScreen() {
         <Text style={styles.seccion}>1. Selecciona Plantilla</Text>
         {opciones.map((o) => (
           <TouchableOpacity key={o.id} style={[styles.opcion, o.id === opcionId && styles.opcionActiva]} onPress={() => setOpcionId(o.id)}>
-            <Ionicons name={o.id === opcionId ? 'radio-button-on' : 'radio-button-off'} size={18} color={o.id === opcionId ? '#1E88E5' : '#94A3B8'} />
+            <Ionicons name={o.id === opcionId ? 'radio-button-on' : 'radio-button-off'} size={18} color={o.id === opcionId ? tema.acento : tema.textoSecundario} />
             <Text style={styles.textoOpcion}>{o.nombre}</Text>
           </TouchableOpacity>
         ))}
@@ -174,7 +193,7 @@ export default function NuevoInformeScreen() {
           const sinNotas = datos?.cursos.find((d) => d.curso.id === c.id)?.resultados.length === 0;
           return (
             <TouchableOpacity key={c.id} style={[styles.opcion, elegido && styles.opcionActiva]} onPress={() => setCursoIds((l) => alternar(l, c.id))}>
-              <Ionicons name={elegido ? 'checkbox' : 'square-outline'} size={18} color={elegido ? '#1E88E5' : '#94A3B8'} />
+              <Ionicons name={elegido ? 'checkbox' : 'square-outline'} size={18} color={elegido ? tema.acento : tema.textoSecundario} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.textoOpcion}>{c.nombre}</Text>
                 {elegido && sinNotas && <Text style={styles.avisoNotas}>Sin notas registradas para la unidad elegida.</Text>}
@@ -198,7 +217,7 @@ export default function NuevoInformeScreen() {
         {/* BOTÓN AUTOCOMPLETADO ANTERIOR */}
         {anterior && (
           <TouchableOpacity style={styles.botonAnterior} onPress={usarAnterior}>
-            <Ionicons name="refresh-circle-outline" size={20} color="#1E88E5" />
+            <Ionicons name="refresh-circle-outline" size={20} color={tema.acento} />
             <Text style={styles.textoBotonAnterior}>Cargar datos del último informe</Text>
           </TouchableOpacity>
         )}
@@ -241,7 +260,7 @@ export default function NuevoInformeScreen() {
                 style={[styles.input, { height: 70 }]}
                 multiline
                 placeholder="Ej. Clases magistrales, aprendizaje basado en problemas..."
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={tema.textoSecundario}
                 value={metodologias[curso.id] ?? ''}
                 onChangeText={(t) => setMetodologias((prev) => ({ ...prev, [curso.id]: t }))}
               />
@@ -251,10 +270,10 @@ export default function NuevoInformeScreen() {
         {/* BOTÓN GENERAR INFORME */}
         <TouchableOpacity style={styles.botonGuardar} onPress={generar} disabled={guardando}>
           {guardando ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={tema.botonTexto} />
           ) : (
             <>
-              <Ionicons name="document-text-outline" size={20} color="#FFFFFF" />
+              <Ionicons name="document-text-outline" size={20} color={tema.botonTexto} />
               <Text style={styles.textoBotonGuardar}>Generar e ir a vista previa</Text>
             </>
           )}
@@ -264,67 +283,67 @@ export default function NuevoInformeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+const crear_styles = (t: Tema) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: t.superficie },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 50 },
-  titulo: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
+  titulo: { fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 18, color: t.texto },
   contenido: { padding: 16, paddingBottom: 40 },
-  seccion: { fontSize: 16, fontWeight: '700', color: '#0F172A', marginTop: 18, marginBottom: 10 },
-  subseccion: { fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 6 },
+  seccion: { fontFamily: fuentes.textoFuerte, fontSize: 16, color: t.texto, marginTop: 18, marginBottom: 10 },
+  subseccion: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.texto, marginBottom: 6 },
   opcion: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: t.borde,
     borderRadius: 8,
     marginBottom: 8,
     gap: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: t.fondo,
   },
-  opcionActiva: { borderColor: '#1E88E5', backgroundColor: '#EFF6FF' },
-  textoOpcion: { fontSize: 14, color: '#0F172A', fontWeight: '500' },
-  avisoNotas: { fontSize: 12, color: '#D97706', marginTop: 2 },
+  opcionActiva: { borderColor: t.borde, backgroundColor: t.fondo },
+  textoOpcion: { fontFamily: fuentes.texto, fontSize: 14, color: t.texto, },
+  avisoNotas: { fontFamily: fuentes.texto, fontSize: 12, color: t.texto, marginTop: 2 },
   unidadesFila: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  chipUnidad: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#F1F5F9' },
-  chipUnidadActivo: { backgroundColor: '#1E88E5' },
-  textoChip: { fontSize: 13, color: '#64748B', fontWeight: '600' },
-  textoChipActivo: { color: '#FFFFFF' },
+  chipUnidad: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.fondo },
+  chipUnidadActivo: { backgroundColor: t.botonFondo },
+  textoChip: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.textoSecundario, },
+  textoChipActivo: { color: t.botonTexto },
   botonAnterior: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: t.fondo,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: t.borde,
     marginVertical: 10,
   },
-  textoBotonAnterior: { fontSize: 13, color: '#0284C7', fontWeight: '600' },
+  textoBotonAnterior: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.acento, },
   campoGrupo: { marginBottom: 12 },
-  etiqueta: { fontSize: 13, fontWeight: '600', color: '#334155', marginBottom: 4 },
-  ayuda: { fontSize: 12, color: '#64748B', marginBottom: 4 },
+  etiqueta: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.texto, marginBottom: 4 },
+  ayuda: { fontFamily: fuentes.texto, fontSize: 12, color: t.textoSecundario, marginBottom: 4 },
   input: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: t.borde,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 14,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
+    fontFamily: fuentes.texto, fontSize: 14,
+    color: t.texto,
+    backgroundColor: t.superficie,
   },
   botonGuardar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1E88E5',
+    backgroundColor: t.botonFondo,
     paddingVertical: 14,
     borderRadius: 10,
     marginTop: 20,
     gap: 8,
   },
-  textoBotonGuardar: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  textoBotonGuardar: { color: t.botonTexto, fontFamily: fuentes.textoFuerte, fontSize: 15, },
 });

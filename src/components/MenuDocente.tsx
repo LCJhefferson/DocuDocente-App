@@ -15,7 +15,11 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { dropAndRecreateDatabaseDev } from '../database/client';
 import { PerfilDocenteService } from '../services/perfilDocenteService';
+import { DIAS_SIN_RESPALDO, programarRecordatorioRespaldo } from '../services/notificacionService';
 import { syncService } from '../services/supabase/syncService';
+
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
 
 interface MenuDocenteProps {
   visible: boolean;
@@ -28,6 +32,8 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
   onClose,
   onSincronizacionCompletada,
 }) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const { cuentaId, perfilDocente, recargarPerfil, cerrarSesion } = useAuth();
   const { themeMode, setThemeMode, isDarkMode } = useTheme();
 
@@ -78,6 +84,8 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
     try {
       const docenteIdLocal = perfilDocente?.id || cuentaId;
       const res = await syncService.sincronizarTodo(cuentaId, docenteIdLocal);
+      // Copia hecha: el próximo recordatorio vuelve a contar desde hoy
+      programarRecordatorioRespaldo().catch(() => {});
 
       if (onSincronizacionCompletada) {
         onSincronizacionCompletada();
@@ -142,50 +150,50 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
         <View
           style={[
             styles.contenedorMenu,
-            { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' },
+            { backgroundColor: tema.superficie },
           ]}
         >
           {/* ENCABEZADO */}
           <View
             style={[
               styles.headerMenu,
-              { borderBottomColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
+              { borderBottomColor: tema.borde },
             ]}
           >
             {vistaActual !== 'menu' ? (
               <TouchableOpacity
                 onPress={() => setVistaActual('menu')}
-                style={[styles.botonCerrar, { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' }]}
+                style={[styles.botonCerrar, { backgroundColor: tema.fondo }]}
               >
-                <Ionicons name="arrow-back" size={20} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                <Ionicons name="arrow-back" size={20} color={tema.acento} />
               </TouchableOpacity>
             ) : (
               <View
                 style={[
                   styles.avatarContainer,
-                  { backgroundColor: isDarkMode ? '#172554' : '#E0F2FE' },
+                  { backgroundColor: tema.fondo },
                 ]}
               >
-                <Ionicons name="person" size={22} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                <Ionicons name="person" size={22} color={tema.acento} />
               </View>
             )}
 
             <View style={styles.headerInfo}>
-              <Text style={[styles.nombreDocente, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+              <Text style={[styles.nombreDocente, { color: tema.texto }]}>
                 {vistaActual === 'menu' ? (perfilDocente?.nombreCompleto || 'Docente UNTRM') : 
                  vistaActual === 'perfil' ? 'Perfil y Datos' :
                  vistaActual === 'apariencia' ? 'Apariencia y Tema' : 'Sincronización'}
               </Text>
-              <Text style={[styles.gradoDocente, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+              <Text style={[styles.gradoDocente, { color: tema.textoSecundario }]}>
                 {vistaActual === 'menu' ? 'Menú Principal' : 'Regresar al menú'}
               </Text>
             </View>
 
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.botonCerrar, { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' }]}
+              style={[styles.botonCerrar, { backgroundColor: tema.fondo }]}
             >
-              <Ionicons name="close" size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              <Ionicons name="close" size={20} color={tema.textoSecundario} />
             </TouchableOpacity>
           </View>
 
@@ -195,62 +203,62 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
             {vistaActual === 'menu' && (
               <View style={styles.listaOpciones}>
                 <TouchableOpacity
-                  style={[styles.menuItem, { backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC', borderColor: isDarkMode ? '#334155' : '#E2E8F0' }]}
+                  style={[styles.menuItem, { backgroundColor: tema.fondo, borderColor: tema.borde }]}
                   onPress={() => setVistaActual('perfil')}
                   activeOpacity={0.8}
                 >
                   <View style={styles.menuItemLeft}>
-                    <Ionicons name="person-outline" size={20} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-                    <Text style={[styles.menuItemText, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>Perfil</Text>
+                    <Ionicons name="person-outline" size={20} color={tema.acento} />
+                    <Text style={[styles.menuItemText, { color: tema.texto }]}>Perfil</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                  <Ionicons name="chevron-forward" size={18} color={tema.textoSecundario} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.menuItem, { backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC', borderColor: isDarkMode ? '#334155' : '#E2E8F0' }]}
+                  style={[styles.menuItem, { backgroundColor: tema.fondo, borderColor: tema.borde }]}
                   onPress={() => setVistaActual('apariencia')}
                   activeOpacity={0.8}
                 >
                   <View style={styles.menuItemLeft}>
-                    <Ionicons name="color-palette-outline" size={20} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-                    <Text style={[styles.menuItemText, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>Apariencia</Text>
+                    <Ionicons name="color-palette-outline" size={20} color={tema.acento} />
+                    <Text style={[styles.menuItemText, { color: tema.texto }]}>Apariencia</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                  <Ionicons name="chevron-forward" size={18} color={tema.textoSecundario} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.menuItem, { backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC', borderColor: isDarkMode ? '#334155' : '#E2E8F0' }]}
+                  style={[styles.menuItem, { backgroundColor: tema.fondo, borderColor: tema.borde }]}
                   onPress={() => setVistaActual('sincronizacion')}
                   activeOpacity={0.8}
                 >
                   <View style={styles.menuItemLeft}>
-                    <Ionicons name="cloud-download-outline" size={20} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-                    <Text style={[styles.menuItemText, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>Sincronización</Text>
+                    <Ionicons name="cloud-download-outline" size={20} color={tema.acento} />
+                    <Text style={[styles.menuItemText, { color: tema.texto }]}>Sincronización</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                  <Ionicons name="chevron-forward" size={18} color={tema.textoSecundario} />
                 </TouchableOpacity>
 
                 {/* RESTABLECER BD EN EL MENÚ PRINCIPAL */}
                 <TouchableOpacity
-                  style={[styles.menuItemAccion, { backgroundColor: isDarkMode ? '#422006' : '#FFFBEB', borderColor: isDarkMode ? '#B45309' : '#FCD34D' }]}
+                  style={[styles.menuItemAccion, { backgroundColor: tema.fondo, borderColor: tema.borde }]}
                   onPress={manejarRestablecerBD}
                   activeOpacity={0.8}
                 >
                   <View style={styles.menuItemLeft}>
-                    <Ionicons name="refresh-circle-outline" size={20} color={isDarkMode ? '#FBBF24' : '#D97706'} />
-                    <Text style={[styles.textoAccionItem, { color: isDarkMode ? '#FBBF24' : '#D97706' }]}>Restablecer Base de Datos (Dev)</Text>
+                    <Ionicons name="refresh-circle-outline" size={20} color={tema.texto} />
+                    <Text style={[styles.textoAccionItem, { color: tema.texto }]}>Restablecer Base de Datos (Dev)</Text>
                   </View>
                 </TouchableOpacity>
 
                 {/* CERRAR SESIÓN EN EL MENÚ PRINCIPAL */}
                 <TouchableOpacity
-                  style={[styles.menuItemAccion, { backgroundColor: isDarkMode ? '#450A0A' : '#FEF2F2', borderColor: isDarkMode ? '#991B1B' : '#FECACA' }]}
+                  style={[styles.menuItemAccion, { backgroundColor: tema.fondo, borderColor: tema.borde }]}
                   onPress={manejarCerrarSesion}
                   activeOpacity={0.8}
                 >
                   <View style={styles.menuItemLeft}>
-                    <Ionicons name="log-out-outline" size={20} color={isDarkMode ? '#F87171' : '#DC2626'} />
-                    <Text style={[styles.textoAccionItem, { color: isDarkMode ? '#F87171' : '#DC2626' }]}>Cerrar Sesión</Text>
+                    <Ionicons name="log-out-outline" size={20} color={tema.peligro} />
+                    <Text style={[styles.textoAccionItem, { color: tema.peligro }]}>Cerrar Sesión</Text>
                   </View>
                 </TouchableOpacity>
               </View>
@@ -259,47 +267,47 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
             {/* VISTA 2: PERFIL (Solo información personal y guardar) */}
             {vistaActual === 'perfil' && (
               <View style={styles.subVistaContainer}>
-                <Text style={[styles.etiqueta, { color: isDarkMode ? '#CBD5E1' : '#334155' }]}>Nombre Completo *</Text>
+                <Text style={[styles.etiqueta, { color: tema.texto }]}>Nombre Completo *</Text>
                 <TextInput
                   style={[
                     styles.input,
                     {
-                      backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-                      borderColor: isDarkMode ? '#334155' : '#CBD5E1',
-                      color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                      backgroundColor: tema.superficie,
+                      borderColor: tema.borde,
+                      color: tema.texto,
                     },
                   ]}
                   value={nombreCompleto}
                   onChangeText={setNombreCompleto}
                   placeholder="Ej: Dr. Juan Pérez"
-                  placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                  placeholderTextColor={tema.textoSecundario}
                 />
 
-                <Text style={[styles.etiqueta, { color: isDarkMode ? '#CBD5E1' : '#334155' }]}>Grado Académico</Text>
+                <Text style={[styles.etiqueta, { color: tema.texto }]}>Grado Académico</Text>
                 <TextInput
                   style={[
                     styles.input,
                     {
-                      backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-                      borderColor: isDarkMode ? '#334155' : '#CBD5E1',
-                      color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                      backgroundColor: tema.superficie,
+                      borderColor: tema.borde,
+                      color: tema.texto,
                     },
                   ]}
                   value={gradoAcademico}
                   onChangeText={setGradoAcademico}
                   placeholder="Mg. / Dr. / Ing."
-                  placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                  placeholderTextColor={tema.textoSecundario}
                 />
 
                 <TouchableOpacity
-                  style={[styles.botonAccion, { backgroundColor: isDarkMode ? '#38BDF8' : '#0F172A' }]}
+                  style={[styles.botonAccion, { backgroundColor: tema.botonFondo }]}
                   onPress={guardarCambios}
                   disabled={cargando}
                 >
                   {cargando ? (
-                    <ActivityIndicator color={isDarkMode ? '#0F172A' : '#FFFFFF'} size="small" />
+                    <ActivityIndicator color={tema.botonTexto} size="small" />
                   ) : (
-                    <Text style={[styles.textoBotonAccion, { color: isDarkMode ? '#0F172A' : '#FFFFFF' }]}>
+                    <Text style={[styles.textoBotonAccion, { color: tema.botonTexto }]}>
                       Guardar Cambios
                     </Text>
                   )}
@@ -310,44 +318,44 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
             {/* VISTA 3: APARIENCIA */}
             {vistaActual === 'apariencia' && (
               <View style={styles.subVistaContainer}>
-                <Text style={[styles.descripcionSub, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-                  Elige cómo deseas que se vea DocuDocente en tu dispositivo.
+                <Text style={[styles.descripcionSub, { color: tema.textoSecundario }]}>
+                  Elige cómo deseas que se vea Zass en tu dispositivo.
                 </Text>
                 <View style={styles.contenedorOpcionesTema}>
                   <TouchableOpacity
                     style={[
                       styles.botonTemaOpcion,
-                      { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF', borderColor: isDarkMode ? '#334155' : '#CBD5E1' },
-                      themeMode === 'system' && { backgroundColor: isDarkMode ? '#172554' : '#E0F2FE', borderColor: '#0284C7' },
+                      { backgroundColor: tema.superficie, borderColor: tema.borde },
+                      themeMode === 'system' && { backgroundColor: tema.fondo, borderColor: tema.borde },
                     ]}
                     onPress={() => setThemeMode('system')}
                   >
-                    <Ionicons name="phone-portrait-outline" size={16} color={themeMode === 'system' ? '#0284C7' : '#64748B'} />
-                    <Text style={[styles.textoTemaOpcion, themeMode === 'system' && { color: '#0284C7', fontWeight: '700' }]}>Sistema</Text>
+                    <Ionicons name="phone-portrait-outline" size={16} color={themeMode === 'system' ? tema.acento : tema.textoSecundario} />
+                    <Text style={[styles.textoTemaOpcion, themeMode === 'system' && { color: tema.acento, fontWeight: '700' }]}>Sistema</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[
                       styles.botonTemaOpcion,
-                      { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF', borderColor: isDarkMode ? '#334155' : '#CBD5E1' },
-                      themeMode === 'light' && { backgroundColor: isDarkMode ? '#172554' : '#E0F2FE', borderColor: '#0284C7' },
+                      { backgroundColor: tema.superficie, borderColor: tema.borde },
+                      themeMode === 'light' && { backgroundColor: tema.fondo, borderColor: tema.borde },
                     ]}
                     onPress={() => setThemeMode('light')}
                   >
-                    <Ionicons name="sunny-outline" size={16} color={themeMode === 'light' ? '#0284C7' : '#64748B'} />
-                    <Text style={[styles.textoTemaOpcion, themeMode === 'light' && { color: '#0284C7', fontWeight: '700' }]}>Claro</Text>
+                    <Ionicons name="sunny-outline" size={16} color={themeMode === 'light' ? tema.acento : tema.textoSecundario} />
+                    <Text style={[styles.textoTemaOpcion, themeMode === 'light' && { color: tema.acento, fontWeight: '700' }]}>Claro</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[
                       styles.botonTemaOpcion,
-                      { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF', borderColor: isDarkMode ? '#334155' : '#CBD5E1' },
-                      themeMode === 'dark' && { backgroundColor: isDarkMode ? '#172554' : '#E0F2FE', borderColor: '#0284C7' },
+                      { backgroundColor: tema.superficie, borderColor: tema.borde },
+                      themeMode === 'dark' && { backgroundColor: tema.fondo, borderColor: tema.borde },
                     ]}
                     onPress={() => setThemeMode('dark')}
                   >
-                    <Ionicons name="moon-outline" size={16} color={themeMode === 'dark' ? '#0284C7' : '#64748B'} />
-                    <Text style={[styles.textoTemaOpcion, themeMode === 'dark' && { color: '#0284C7', fontWeight: '700' }]}>Oscuro</Text>
+                    <Ionicons name="moon-outline" size={16} color={themeMode === 'dark' ? tema.acento : tema.textoSecundario} />
+                    <Text style={[styles.textoTemaOpcion, themeMode === 'dark' && { color: tema.acento, fontWeight: '700' }]}>Oscuro</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -356,7 +364,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
             {/* VISTA 4: SINCRONIZACIÓN */}
             {vistaActual === 'sincronizacion' && (
               <View style={styles.subVistaContainer}>
-                <Text style={[styles.descripcionSub, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+                <Text style={[styles.descripcionSub, { color: tema.textoSecundario }]}>
                   Respalda o descarga tus cursos y evidencias en la nube de Supabase.
                 </Text>
                 <TouchableOpacity
@@ -365,14 +373,31 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
                   disabled={sincronizando}
                 >
                   {sincronizando ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <ActivityIndicator color={tema.botonTexto} size="small" />
                   ) : (
-                    <Ionicons name="cloud-download-outline" size={18} color="#FFFFFF" />
+                    <Ionicons name="cloud-download-outline" size={18} color={tema.botonTexto} />
                   )}
                   <Text style={styles.textoBotonSincronizar}>
                     {sincronizando ? 'Sincronizando todo...' : 'Sincronizar con Supabase'}
                   </Text>
                 </TouchableOpacity>
+                <Text style={{ fontFamily: fuentes.texto, fontSize: 12, color: tema.textoSecundario, marginTop: 10 }}>
+                  Si pasan {DIAS_SIN_RESPALDO} días sin respaldar, te enviaremos un recordatorio.
+                </Text>
+                {__DEV__ && (
+                  <TouchableOpacity
+                    onPress={() =>
+                      programarRecordatorioRespaldo(10)
+                        .then(() => Alert.alert('Prueba programada', 'El recordatorio llegará en 10 segundos.'))
+                        .catch(() => Alert.alert('Sin permiso', 'Activa las notificaciones de la app en Ajustes.'))
+                    }
+                    style={{ marginTop: 10 }}
+                  >
+                    <Text style={{ fontFamily: fuentes.textoFuerte, fontSize: 13, color: tema.acento }}>
+                      Probar recordatorio (10 s)
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             )}
 
@@ -386,7 +411,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
@@ -428,11 +453,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   nombreDocente: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fuentes.textoFuerte, fontSize: 15,
   },
   gradoDocente: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
     marginTop: 2,
   },
   botonCerrar: {
@@ -459,15 +483,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   menuItemText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
   },
   subVistaContainer: {
     gap: 12,
     paddingTop: 4,
   },
   descripcionSub: {
-    fontSize: 12,
+    fontFamily: fuentes.texto, fontSize: 12,
     marginBottom: 8,
     lineHeight: 16,
   },
@@ -486,20 +509,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   textoTemaOpcion: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
+    fontFamily: fuentes.textoFuerte, fontSize: 12,
+    color: t.textoSecundario,
   },
   etiqueta: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 11,
   },
   input: {
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    fontSize: 14,
+    fontFamily: fuentes.texto, fontSize: 14,
   },
   botonAccion: {
     borderRadius: 10,
@@ -508,22 +529,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   textoBotonAccion: {
-    fontWeight: '700',
-    fontSize: 13,
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
   },
   botonSincronizar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0284C7',
+    backgroundColor: t.botonFondo,
     borderRadius: 10,
     paddingVertical: 12,
   },
   textoBotonSincronizar: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
   },
   menuItemAccion: {
     flexDirection: 'row',
@@ -534,7 +553,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   textoAccionItem: {
-    fontWeight: '700',
-    fontSize: 14,
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
   },
 });

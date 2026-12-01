@@ -1,66 +1,64 @@
 // src/components/Cargando.tsx
-import LottieView from 'lottie-react-native';
 import React, { useEffect, useRef } from 'react';
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
-
-const { width } = Dimensions.get('window');
+import { Animated, Easing, Text, View } from 'react-native';
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos } from '../hooks/useTema';
+import { Logotipo } from './Logotipo';
 
 interface CargandoProps {
   mensaje?: string;
 }
 
-export const Cargando: React.FC<CargandoProps> = ({
-  mensaje = 'Docu está procesando la información...',
-}) => {
-  const animationRef = useRef<LottieView>(null);
+const ANCHO_BARRA = 120;
+
+/** Pantalla de carga del nuevo estilo: logotipo y una barra azul que recorre la pista. */
+export const Cargando: React.FC<CargandoProps> = ({ mensaje = 'Procesando la información...' }) => {
+  const estilos = useEstilos(crearEstilos);
+  const avance = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Forzamos la reproducción programática al montar el componente
-    if (animationRef.current) {
-      animationRef.current.play();
-    }
-  }, []);
+    const bucle = Animated.loop(
+      Animated.timing(avance, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })
+    );
+    bucle.start();
+    return () => bucle.stop();
+  }, [avance]);
+
+  const desplazamiento = avance.interpolate({ inputRange: [0, 1], outputRange: [-ANCHO_BARRA * 0.4, ANCHO_BARRA] });
 
   return (
-    <View style={styles.contenedor}>
-      <View style={styles.lottieWrapper}>
-        <LottieView
-          ref={animationRef}
-          autoPlay
-          loop
-          resizeMode="contain"
-          style={styles.animacionLottie}
-          source={require('../../assets/animations/cargar_animacion.json')}
-        />
+    <View style={estilos.contenedor}>
+      <Logotipo tamano={40} />
+      <View style={estilos.pista}>
+        <Animated.View style={[estilos.barra, { transform: [{ translateX: desplazamiento }] }]} />
       </View>
-      <Text style={styles.textoMensaje}>{mensaje}</Text>
+      <Text style={estilos.textoMensaje}>{mensaje}</Text>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const crearEstilos = (t: Tema) => ({
   contenedor: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+    backgroundColor: t.fondo,
     paddingHorizontal: 20,
   },
-  lottieWrapper: {
-    width: width * 0.6,
-    height: width * 0.6,
-    justifyContent: 'center',
-    alignItems: 'center',
+  pista: {
+    width: ANCHO_BARRA,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: t.borde,
+    overflow: 'hidden' as const,
+    marginTop: 26,
   },
-  animacionLottie: {
-    width: '100%',
-    height: '100%',
-  },
+  barra: { width: ANCHO_BARRA * 0.4, height: 3, borderRadius: 2, backgroundColor: t.acento },
   textoMensaje: {
     marginTop: 20,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0B2545',
-    textAlign: 'center',
+    fontFamily: fuentes.texto,
+    fontSize: 14,
+    color: t.textoSecundario,
+    textAlign: 'center' as const,
   },
 });

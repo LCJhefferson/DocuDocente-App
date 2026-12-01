@@ -17,6 +17,9 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { evidenciaService } from '../../src/services/evidenciaService';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 // Tipado estricto para las evidencias extracurriculares
 interface EvidenciaExtracurricular {
   id: string;
@@ -32,6 +35,8 @@ interface EvidenciaExtracurricular {
 const UNIDADES = ['Todas', 'Unidad 1', 'Unidad 2', 'Unidad 3'];
 
 export default function ExtracurricularesScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const { perfilDocente, cuentaId } = useAuth();
   const { isDarkMode } = useTheme();
 
@@ -119,7 +124,7 @@ export default function ExtracurricularesScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.contenedor, { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' }]}
+      style={[styles.contenedor, { backgroundColor: tema.superficie }]}
       edges={['top', 'left', 'right']}
     >
       {/* Encabezado Superior con el botón de las tres rayas a la izquierda */}
@@ -128,10 +133,10 @@ export default function ExtracurricularesScreen() {
           style={styles.botonIconoHeader}
           onPress={() => setModalMenuVisible(true)}
         >
-          <Ionicons name="menu" size={28} color={isDarkMode ? '#F8FAFC' : '#1C252C'} />
+          <Ionicons name="menu" size={28} color={tema.texto} />
         </TouchableOpacity>
         
-        <Text style={[styles.titulo, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+        <Text style={[styles.titulo, { color: tema.texto }]}>
           Extracurriculares
         </Text>
 
@@ -147,16 +152,16 @@ export default function ExtracurricularesScreen() {
               key={unidad}
               style={[
                 styles.chipUnidad,
-                { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
-                esActiva && { backgroundColor: isDarkMode ? '#0369A1' : '#BAE6FD' },
+                { backgroundColor: tema.fondo },
+                esActiva && { backgroundColor: tema.fondo },
               ]}
               onPress={() => setUnidadActiva(unidad)}
             >
               <Text
                 style={[
                   styles.textoChipUnidad,
-                  { color: isDarkMode ? '#94A3B8' : '#64748B' },
-                  esActiva && { color: isDarkMode ? '#FFFFFF' : '#0369A1' },
+                  { color: tema.textoSecundario },
+                  esActiva && { color: tema.acento },
                 ]}
               >
                 {unidad}
@@ -171,16 +176,16 @@ export default function ExtracurricularesScreen() {
         style={[
           styles.contenedorBuscador,
           {
-            backgroundColor: isDarkMode ? '#1E293B' : 'transparent',
-            borderColor: isDarkMode ? '#334155' : '#38BDF8',
+            backgroundColor: 'transparent',
+            borderColor: tema.borde,
           },
         ]}
       >
-        <Ionicons name="search-outline" size={20} color="#94A3B8" />
+        <Ionicons name="search-outline" size={20} color={tema.textoSecundario} />
         <TextInput
-          style={[styles.inputBuscador, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}
+          style={[styles.inputBuscador, { color: tema.texto }]}
           placeholder="Buscar actividad extracurricular"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={tema.textoSecundario}
           value={busqueda}
           onChangeText={setBusqueda}
         />
@@ -189,10 +194,10 @@ export default function ExtracurricularesScreen() {
       {/* Botón Agregar Evidencia */}
       <View style={styles.contenedorBotonAgregar}>
         <TouchableOpacity
-          style={[styles.botonAgregar, { backgroundColor: isDarkMode ? '#0284C7' : '#3B82F6' }]}
+          style={[styles.botonAgregar, { backgroundColor: tema.botonFondo }]}
           onPress={() => setModalVisible(true)}
         >
-          <Ionicons name="add-circle-outline" size={22} color="#FFFFFF" />
+          <Ionicons name="add-circle-outline" size={22} color={tema.botonTexto} />
           <Text style={styles.textoBotonAgregar}>Añadir evidencia</Text>
         </TouchableOpacity>
       </View>
@@ -200,7 +205,7 @@ export default function ExtracurricularesScreen() {
       {/* Lista de Evidencias */}
       {cargando ? (
         <View style={styles.contenedorVacio}>
-          <ActivityIndicator size="large" color={isDarkMode ? '#38BDF8' : '#3B82F6'} />
+          <ActivityIndicator size="large" color={tema.acento} />
         </View>
       ) : (
         <FlatList
@@ -210,7 +215,7 @@ export default function ExtracurricularesScreen() {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.contenedorVacio}>
-              <Ionicons name="folder-open-outline" size={56} color="#94A3B8" style={{ marginBottom: 12 }} />
+              <Ionicons name="folder-open-outline" size={56} color={tema.textoSecundario} style={{ marginBottom: 12 }} />
               <Text style={styles.textoVacio}>No hay actividades registradas.</Text>
             </View>
           }
@@ -218,30 +223,30 @@ export default function ExtracurricularesScreen() {
             <View
               style={[
                 styles.tarjeta,
-                { backgroundColor: isDarkMode ? '#1E293B' : '#BAE6FD' },
+                { backgroundColor: tema.fondo },
               ]}
             >
               <View style={styles.info}>
-                <Text style={[styles.nombre, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+                <Text style={[styles.nombre, { color: tema.texto }]}>
                   {item.nombreActividad}
                 </Text>
                 {item.tipoActividad ? (
-                  <Text style={[styles.tipo, { color: isDarkMode ? '#38BDF8' : '#0369A1' }]}>
+                  <Text style={[styles.tipo, { color: tema.acento }]}>
                     {item.tipoActividad}
                   </Text>
                 ) : null}
-                <Text style={[styles.fecha, { color: isDarkMode ? '#94A3B8' : '#475569' }]}>
+                <Text style={[styles.fecha, { color: tema.texto }]}>
                   {new Date(item.creadoEn).toLocaleDateString('es-ES')} {'·'} {item.unidad || 'General'}
                 </Text>
               </View>
               <TouchableOpacity
                 style={[
                   styles.botonEliminar,
-                  { backgroundColor: isDarkMode ? '#334155' : 'rgba(255, 255, 255, 0.4)' },
+                  { backgroundColor: tema.fondo },
                 ]}
                 onPress={() => manejarEliminar(item)}
               >
-                <Ionicons name="trash-outline" size={20} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
+                <Ionicons name="trash-outline" size={20} color={tema.texto} />
               </TouchableOpacity>
             </View>
           )}
@@ -268,7 +273,7 @@ export default function ExtracurricularesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   contenedor: { flex: 1 },
   encabezado: {
     flexDirection: 'row',
@@ -280,7 +285,7 @@ const styles = StyleSheet.create({
   botonIconoHeader: {
     padding: 4,
   },
-  titulo: { fontSize: 20, fontWeight: '700', textAlign: 'center', flex: 1 },
+  titulo: { fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 19, textAlign: 'center', flex: 1 },
   contenedorUnidades: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -293,8 +298,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   textoChipUnidad: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
   },
   contenedorBuscador: {
     flexDirection: 'row',
@@ -306,7 +310,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     marginBottom: 16,
   },
-  inputBuscador: { flex: 1, marginLeft: 8, fontSize: 14 },
+  inputBuscador: { flex: 1, marginLeft: 8, fontFamily: fuentes.texto, fontSize: 14 },
   contenedorBotonAgregar: { alignItems: 'flex-end', paddingHorizontal: 16, marginBottom: 16 },
   botonAgregar: {
     flexDirection: 'row',
@@ -316,7 +320,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     gap: 6,
   },
-  textoBotonAgregar: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  textoBotonAgregar: { color: t.botonTexto, fontFamily: fuentes.textoFuerte, fontSize: 14 },
   lista: { paddingHorizontal: 16, paddingBottom: 20 },
   tarjeta: {
     borderRadius: 20,
@@ -327,9 +331,9 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, marginRight: 12 },
   botonEliminar: { padding: 6, borderRadius: 8 },
-  nombre: { fontSize: 15, fontWeight: '600' },
-  tipo: { fontSize: 13, fontWeight: '500', marginTop: 2 },
-  fecha: { fontSize: 12, marginTop: 4 },
+  nombre: { fontFamily: fuentes.textoFuerte, fontSize: 15, },
+  tipo: { fontFamily: fuentes.texto, fontSize: 13, marginTop: 2 },
+  fecha: { fontFamily: fuentes.texto, fontSize: 12, marginTop: 4 },
   contenedorVacio: { alignItems: 'center', justifyContent: 'center', marginTop: 60 },
-  textoVacio: { color: '#94A3B8', textAlign: 'center', fontSize: 14 },
+  textoVacio: { color: t.textoSecundario, textAlign: 'center', fontFamily: fuentes.texto, fontSize: 14 },
 });

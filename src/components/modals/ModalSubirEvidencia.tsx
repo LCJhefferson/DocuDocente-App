@@ -17,6 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { comprimirImagen } from '../../utils/imagenes';
 
+import { fuentes, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../../src/hooks/useTema';
+
 interface ArchivoAdjunto {
   uri: string;
   name: string;
@@ -51,6 +54,8 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   tipos = TIPOS_ACTIVIDAD,
   onGuardar,
 }) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const { isDarkMode } = useTheme();
 
   const [nombreActividad, setNombreActividad] = useState('');
@@ -157,7 +162,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
       <SafeAreaView
         style={[
           styles.pantallaCompleta,
-          { backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF' },
+          { backgroundColor: tema.superficie },
         ]}
         edges={['top', 'left', 'right', 'bottom']}
       >
@@ -166,22 +171,20 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
           contentContainerStyle={styles.scrollContent}
         >
           {/* CABECERA */}
-          <Text style={[styles.tituloModal, { color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+          <Text style={[styles.tituloModal, { color: tema.texto }]}>
             {titulo}
           </Text>
           {(subtitulo || nombreCurso) && (
-            <Text style={[styles.subtituloModal, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+            <Text style={[styles.subtituloModal, { color: tema.textoSecundario }]}>
               {subtitulo ?? `Curso: ${nombreCurso} · ${unidadActual}`}
             </Text>
           )}
 
-          {/* ILUSTRACIÓN DE LA MASCOTA */}
+          {/* ÍCONO DEL FORMULARIO */}
           <View style={styles.contenedorMascota}>
-            <Image
-              source={require('../../../assets/images/arrendajo_evidencias.png')}
-              style={styles.imagenMascota}
-              resizeMode="contain"
-            />
+            <View style={{ width: 88, height: 88, borderRadius: 26, backgroundColor: tema.superficie, borderWidth: 1, borderColor: tema.borde, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="images-outline" size={40} color={tema.texto} />
+            </View>
           </View>
 
           {/* BOTÓN VOLVER CIRCULAR */}
@@ -189,51 +192,51 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
             style={[
               styles.botonVolver,
               {
-                backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-                borderColor: isDarkMode ? '#334155' : '#BAE6FD',
+                backgroundColor: tema.superficie,
+                borderColor: tema.borde,
               },
             ]}
             onPress={onClose}
           >
-            <Ionicons name="chevron-back" size={24} color={isDarkMode ? '#F8FAFC' : '#0F172A'} />
+            <Ionicons name="chevron-back" size={24} color={tema.texto} />
           </TouchableOpacity>
 
           {/* FORMULARIO */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Nombre de la Actividad
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder=""
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={tema.textoSecundario}
               value={nombreActividad}
               onChangeText={setNombreActividad}
             />
           </View>
 
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Descripción (opcional)
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  backgroundColor: tema.fondo,
+                  borderColor: tema.borde,
+                  color: tema.texto,
                 },
               ]}
               placeholder="Ej: Clase sobre React Navigation"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={tema.textoSecundario}
               value={descripcion}
               onChangeText={setDescripcion}
             />
@@ -241,7 +244,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
 
           {/* TIPO DE ACTIVIDAD */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Tipo de actividad
             </Text>
             <View style={styles.contenedorPills}>
@@ -252,12 +255,12 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
                     key={tipo}
                     style={[
                       styles.pillTipo,
-                      { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' },
+                      { backgroundColor: tema.fondo },
                       activo && [
                         styles.pillTipoActiva,
                         {
-                          backgroundColor: isDarkMode ? '#172554' : '#E0F2FE',
-                          borderColor: isDarkMode ? '#38BDF8' : '#0284C7',
+                          backgroundColor: tema.fondo,
+                          borderColor: tema.borde,
                         },
                       ],
                     ]}
@@ -266,10 +269,10 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
                     <Text
                       style={[
                         styles.textoPill,
-                        { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                        { color: tema.textoSecundario },
                         activo && [
                           styles.textoPillActivo,
-                          { color: isDarkMode ? '#38BDF8' : '#0284C7' },
+                          { color: tema.acento },
                         ],
                       ]}
                     >
@@ -283,7 +286,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
 
           {/* ADJUNTAR ARCHIVOS */}
           <View style={styles.grupoCampo}>
-            <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#0F172A' }]}>
+            <Text style={[styles.label, { color: tema.texto }]}>
               Adjuntar archivos
             </Text>
 
@@ -292,8 +295,8 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
               style={[
                 styles.dropzoneDashed,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-                  borderColor: isDarkMode ? '#334155' : '#CBD5E1',
+                  backgroundColor: tema.superficie,
+                  borderColor: tema.borde,
                 },
               ]}
               onPress={seleccionarGaleria}
@@ -301,18 +304,18 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
             >
               {archivo ? (
                 <View style={styles.archivoInfo}>
-                  <Ionicons name="document-attach" size={24} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                  <Ionicons name="document-attach" size={24} color={tema.acento} />
                   <Text
                     style={[
                       styles.nombreArchivoSeleccionado,
-                      { color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                      { color: tema.texto },
                     ]}
                     numberOfLines={1}
                   >
                     {archivo.name}
                   </Text>
                   <TouchableOpacity onPress={() => setArchivo(null)}>
-                    <Ionicons name="close-circle" size={20} color="#EF4444" />
+                    <Ionicons name="close-circle" size={20} color={tema.peligro} />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -320,12 +323,12 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
                   <Text
                     style={[
                       styles.textoDropzonePrincipal,
-                      { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                      { color: tema.textoSecundario },
                     ]}
                   >
                     Toca para seleccionar fotos o archivos
                   </Text>
-                  <Text style={[styles.textoDropzoneSecundario, { color: isDarkMode ? '#64748B' : '#94A3B8' }]}>
+                  <Text style={[styles.textoDropzoneSecundario, { color: tema.textoSecundario }]}>
                     JPG, PNG, PDF · Máx. 10 MB
                   </Text>
                 </>
@@ -335,28 +338,28 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
             {/* OPCIONES DE CARGA */}
             <View style={styles.contenedorBotonesAdjuntar}>
               <TouchableOpacity
-                style={[styles.botonAdjuntar, { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' }]}
+                style={[styles.botonAdjuntar, { backgroundColor: tema.fondo }]}
                 onPress={capturarFoto}
               >
-                <Text style={[styles.textoBotonAdjuntar, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+                <Text style={[styles.textoBotonAdjuntar, { color: tema.texto }]}>
                   Cámara
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.botonAdjuntar, { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' }]}
+                style={[styles.botonAdjuntar, { backgroundColor: tema.fondo }]}
                 onPress={seleccionarGaleria}
               >
-                <Text style={[styles.textoBotonAdjuntar, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+                <Text style={[styles.textoBotonAdjuntar, { color: tema.texto }]}>
                   Galería
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.botonAdjuntar, { backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9' }]}
+                style={[styles.botonAdjuntar, { backgroundColor: tema.fondo }]}
                 onPress={seleccionarArchivo}
               >
-                <Text style={[styles.textoBotonAdjuntar, { color: isDarkMode ? '#E2E8F0' : '#334155' }]}>
+                <Text style={[styles.textoBotonAdjuntar, { color: tema.texto }]}>
                   Archivo
                 </Text>
               </TouchableOpacity>
@@ -365,7 +368,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
 
           {/* BOTÓN GUARDAR EVIDENCIA */}
           <TouchableOpacity
-            style={[styles.botonGuardar, { backgroundColor: isDarkMode ? '#0284C7' : '#2563EB' }]}
+            style={[styles.botonGuardar, { backgroundColor: tema.botonFondo }]}
             onPress={handleGuardar}
           >
             <Text style={styles.textoBotonGuardar}>Guardar evidencia</Text>
@@ -376,7 +379,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   pantallaCompleta: {
     flex: 1,
   },
@@ -386,12 +389,11 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   tituloModal: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 20,
     textAlign: 'center',
   },
   subtituloModal: {
-    fontSize: 13,
+    fontFamily: fuentes.texto, fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 12,
@@ -418,8 +420,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: fuentes.textoFuerte, fontSize: 14,
     marginBottom: 8,
   },
   input: {
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 14,
+    fontFamily: fuentes.texto, fontSize: 14,
   },
   contenedorPills: {
     flexDirection: 'row',
@@ -442,8 +443,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   textoPill: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 13,
   },
   textoPillActivo: {
     fontWeight: '600',
@@ -459,12 +459,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   textoDropzonePrincipal: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontFamily: fuentes.texto, fontSize: 13,
     marginBottom: 4,
   },
   textoDropzoneSecundario: {
-    fontSize: 11,
+    fontFamily: fuentes.texto, fontSize: 11,
   },
   archivoInfo: {
     flexDirection: 'row',
@@ -472,8 +471,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   nombreArchivoSeleccionado: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
     maxWidth: 200,
   },
   contenedorBotonesAdjuntar: {
@@ -487,8 +485,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   textoBotonAdjuntar: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fuentes.textoFuerte, fontSize: 13,
   },
   botonGuardar: {
     paddingVertical: 16,
@@ -497,8 +494,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   textoBotonGuardar: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 16,
   },
 });

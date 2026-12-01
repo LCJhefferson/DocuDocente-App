@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { fuentes, radios, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../hooks/useTema';
 import { Curso } from '../../models/Curso';
 
 interface Props {
@@ -10,55 +12,49 @@ interface Props {
 }
 
 export const CursoCard: React.FC<Props> = ({ curso, onPress, onOpenOptions }) => {
-  return (
-    <TouchableOpacity style={styles.tarjetaCurso} activeOpacity={0.88} onPress={onPress}>
-      <TouchableOpacity
-        style={styles.botonTresPuntos}
-        onPress={onOpenOptions}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      >
-        <Ionicons name="ellipsis-vertical" size={20} color="#002840" />
-      </TouchableOpacity>
+  const tema = useTema();
+  const estilos = useEstilos(crearEstilos);
+  const detalles = [curso.ciclo && `${curso.ciclo} ciclo`, curso.semestre, curso.codigo].filter(Boolean).join(' · ');
 
-      <Text style={styles.nombreCurso}>{curso.nombre}</Text>
-      {(curso.ciclo || curso.semestre || curso.codigo) && (
-        <Text style={styles.detallesCurso}>
-          {curso.ciclo ? `${curso.ciclo} Ciclo` : ''}{' '}
-          {curso.semestre ? `• ${curso.semestre}` : ''}{' '}
-          {curso.codigo ? `• ${curso.codigo}` : ''}
-        </Text>
-      )}
+  return (
+    <TouchableOpacity style={estilos.tarjeta} activeOpacity={0.85} onPress={onPress}>
+      <View style={estilos.icono}>
+        <Ionicons name="school-outline" size={20} color={tema.texto} />
+      </View>
+      <View style={estilos.textos}>
+        <Text style={estilos.nombre} numberOfLines={2}>{curso.nombre}</Text>
+        {!!detalles && <Text style={estilos.detalles}>{detalles}</Text>}
+      </View>
+      <TouchableOpacity onPress={onOpenOptions} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={estilos.opciones}>
+        <Ionicons name="ellipsis-vertical" size={18} color={tema.textoSecundario} />
+      </TouchableOpacity>
     </TouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({
-  tarjetaCurso: {
-    position: 'relative',
-    backgroundColor: '#9DE0FF',
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    marginBottom: 14,
-    alignItems: 'center',
+const crearEstilos = (t: Tema) => ({
+  tarjeta: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: t.superficie,
+    borderWidth: 1,
+    borderColor: t.borde,
+    borderRadius: radios.tarjeta,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    gap: 14,
   },
-  botonTresPuntos: {
-    position: 'absolute',
-    right: 14,
-    top: 14,
-    zIndex: 10,
-    padding: 6,
+  icono: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: t.fondo,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  nombreCurso: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#002840',
-    textAlign: 'center',
-    paddingRight: 20,
-  },
-  detallesCurso: {
-    fontSize: 12,
-    color: '#1B5270',
-    marginTop: 4,
-  },
+  textos: { flex: 1 },
+  nombre: { fontFamily: fuentes.textoFuerte, fontSize: 16, color: t.texto },
+  detalles: { fontFamily: fuentes.texto, fontSize: 13, color: t.textoSecundario, marginTop: 3 },
+  opciones: { padding: 4 },
 });

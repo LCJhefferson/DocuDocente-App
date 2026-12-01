@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ResultadoAnalisis } from '../../src/components/plantillas/ResultadoAnalisis';
 import { useTheme } from '../../src/context/ThemeContext';
 import {
@@ -20,7 +21,12 @@ import { AnalisisDocx } from '../../src/utils/analizarDocx';
 import { esLogoIncluido, fuenteLogo, guardarLogoPermanente } from '../../src/utils/logos';
 import { definicionDesdeEncabezado } from '../../src/utils/plantillaBase';
 
+import { fuentes, Tema } from '../../constants/tema';
+import { useEstilos, useTema } from '../../src/hooks/useTema';
+
 export default function PlantillasScreen() {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const { isDarkMode } = useTheme();
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
 
@@ -178,35 +184,35 @@ export default function PlantillasScreen() {
   const renderItem = ({ item }: { item: Plantilla }) => (
     <View style={[
       styles.cardList,
-      { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF', borderLeftColor: item.esPredeterminada ? '#38BDF8' : '#334155' },
-      item.esPredeterminada && { backgroundColor: isDarkMode ? '#172554' : '#EFF6FF' }
+      { backgroundColor: tema.superficie, borderLeftColor: item.esPredeterminada ? tema.acento : tema.borde },
+      item.esPredeterminada && { backgroundColor: tema.fondo }
     ]}>
       <View style={styles.cardInfo}>
-        <Text style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#111827' }]}>{item.nombre}</Text>
-        <Text style={[styles.cardSubtitle, { color: isDarkMode ? '#94A3B8' : '#4B5563' }]}>
+        <Text style={[styles.cardTitle, { color: tema.texto }]}>{item.nombre}</Text>
+        <Text style={[styles.cardSubtitle, { color: tema.texto }]}>
           {item.definicion.cabecera.textoIzquierdo.join(' ')}
         </Text>
-        <Text style={[styles.cardFormatText, { color: isDarkMode ? '#64748B' : '#9CA3AF' }]}>
+        <Text style={[styles.cardFormatText, { color: tema.textoSecundario }]}>
           Formato: {item.definicion.formato.norma}
         </Text>
         {item.esPredeterminada && (
-          <View style={[styles.badge, { backgroundColor: isDarkMode ? '#1E3A8A' : '#DBEAFE' }]}>
-            <Text style={[styles.badgeText, { color: isDarkMode ? '#38BDF8' : '#1D4ED8' }]}>Predeterminada</Text>
+          <View style={[styles.badge, { backgroundColor: tema.fondo }]}>
+            <Text style={[styles.badgeText, { color: tema.acento }]}>Predeterminada</Text>
           </View>
         )}
       </View>
       
       <View style={styles.actionButtonsRow}>
         <TouchableOpacity 
-          style={[styles.btnVer, { backgroundColor: isDarkMode ? '#334155' : '#E5E7EB' }]} 
+          style={[styles.btnVer, { backgroundColor: tema.fondo }]} 
           onPress={() => abrirPrevisualizacion(item)}
         >
-          <Text style={[styles.btnVerText, { color: isDarkMode ? '#F8FAFC' : '#374151' }]}>Ver</Text>
+          <Text style={[styles.btnVerText, { color: tema.texto }]}>Ver</Text>
         </TouchableOpacity>
         
         {!item.esPredeterminada && (
           <TouchableOpacity 
-            style={[styles.btnActionList, { backgroundColor: isDarkMode ? '#0284C7' : '#2563EB' }]} 
+            style={[styles.btnActionList, { backgroundColor: tema.botonFondo }]} 
             onPress={() => hacerPredeterminada(item.id)}
           >
             <Text style={styles.btnActionListText}>Usar</Text>
@@ -215,11 +221,11 @@ export default function PlantillasScreen() {
 
         {!item.esPredeterminada && (
           <TouchableOpacity 
-            style={[styles.btnVer, { backgroundColor: isDarkMode ? '#334155' : '#E5E7EB' }]} 
+            style={[styles.btnVer, { backgroundColor: tema.fondo }]} 
             onPress={() => eliminarPlantilla(item)} 
             accessibilityLabel="Eliminar plantilla"
           >
-            <Ionicons name="trash-outline" size={16} color={isDarkMode ? '#F87171' : '#B91C1C'} />
+            <Ionicons name="trash-outline" size={16} color={tema.peligro} />
           </TouchableOpacity>
         )}
       </View>
@@ -227,10 +233,10 @@ export default function PlantillasScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDarkMode ? '#0F172A' : '#F3F4F6' }]}>
-      <View style={[styles.header, { backgroundColor: isDarkMode ? '#0F172A' : '#F3F4F6' }]}>
-        <Text style={[styles.title, { color: isDarkMode ? '#F8FAFC' : '#111827' }]}>Configuración de Plantillas</Text>
-        <Text style={[styles.subtitle, { color: isDarkMode ? '#94A3B8' : '#6B7280' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: tema.fondo }]}>
+      <View style={[styles.header, { backgroundColor: tema.fondo }]}>
+        <Text style={[styles.title, { color: tema.texto }]}>Plantillas</Text>
+        <Text style={[styles.subtitle, { color: tema.textoSecundario }]}>
           Define los datos del encabezado y el formato que leerá el PDF.
         </Text>
       </View>
@@ -238,7 +244,7 @@ export default function PlantillasScreen() {
       {!mostrarFormulario ? (
         <View style={styles.listContainer}>
           <TouchableOpacity 
-            style={[styles.btnPrimary, { backgroundColor: isDarkMode ? '#0284C7' : '#2563EB' }]} 
+            style={[styles.btnPrimary, { backgroundColor: tema.botonFondo }]} 
             onPress={() => setMostrarFormulario(true)}
           >
             <Text style={styles.btnPrimaryText}>+ Crear Nueva Plantilla</Text>
@@ -246,14 +252,14 @@ export default function PlantillasScreen() {
           <TouchableOpacity 
             style={[
               styles.btnWord, 
-              { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF', borderColor: isDarkMode ? '#334155' : '#2563EB' },
+              { backgroundColor: tema.superficie, borderColor: tema.borde },
               importando && { opacity: 0.6 }
             ]} 
             onPress={subirWord} 
             disabled={importando}
           >
-            <Ionicons name="document-text-outline" size={18} color={isDarkMode ? '#38BDF8' : '#2563EB'} />
-            <Text style={[styles.btnWordText, { color: isDarkMode ? '#38BDF8' : '#2563EB' }]}>
+            <Ionicons name="document-text-outline" size={18} color={tema.acento} />
+            <Text style={[styles.btnWordText, { color: tema.acento }]}>
               {importando ? 'Analizando documento…' : 'Subir plantilla en Word'}
             </Text>
           </TouchableOpacity>
@@ -263,26 +269,26 @@ export default function PlantillasScreen() {
             renderItem={renderItem} 
             ListHeaderComponent={
               <View>
-                <Text style={[styles.seccionTitulo, { color: isDarkMode ? '#94A3B8' : '#6B7280' }]}>Catálogo</Text>
+                <Text style={[styles.seccionTitulo, { color: tema.textoSecundario }]}>Catálogo</Text>
                 {CATALOGO.map((c) => (
-                  <View key={c.tipo} style={[styles.cardCatalogo, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
-                    <Text style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#111827' }]}>{c.nombre}</Text>
-                    <Text style={[styles.cardSubtitle, { color: isDarkMode ? '#94A3B8' : '#4B5563' }]}>{c.descripcion}</Text>
+                  <View key={c.tipo} style={[styles.cardCatalogo, { backgroundColor: tema.superficie }]}>
+                    <Text style={[styles.cardTitle, { color: tema.texto }]}>{c.nombre}</Text>
+                    <Text style={[styles.cardSubtitle, { color: tema.texto }]}>{c.descripcion}</Text>
                     <View style={styles.formatRow}>
                       {(['A', 'B'] as VarianteCabecera[]).map((v) => (
                         <TouchableOpacity
                           key={v}
                           style={[
                             styles.formatBtn, 
-                            { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB' },
-                            variantes[c.tipo] === v && [styles.formatBtnActive, { backgroundColor: isDarkMode ? '#172554' : '#EFF6FF', borderColor: '#38BDF8' }]
+                            { backgroundColor: tema.fondo, borderColor: tema.borde },
+                            variantes[c.tipo] === v && [styles.formatBtnActive, { backgroundColor: tema.fondo, borderColor: tema.borde }]
                           ]}
                           onPress={() => setVariantes((actual) => ({ ...actual, [c.tipo]: v }))}
                         >
                           <Text style={[
                             styles.formatBtnText, 
-                            { color: isDarkMode ? '#94A3B8' : '#6B7280' },
-                            variantes[c.tipo] === v && [styles.formatBtnTextActive, { color: isDarkMode ? '#38BDF8' : '#2563EB' }]
+                            { color: tema.textoSecundario },
+                            variantes[c.tipo] === v && [styles.formatBtnTextActive, { color: tema.acento }]
                           ]}>
                             {v === 'A' ? 'Sin logo FISME' : 'Con logo FISME'}
                           </Text>
@@ -291,13 +297,13 @@ export default function PlantillasScreen() {
                     </View>
                     <View style={[styles.actionButtonsRow, { marginTop: 10, justifyContent: 'flex-end' }]}>
                       <TouchableOpacity 
-                        style={[styles.btnVer, { backgroundColor: isDarkMode ? '#334155' : '#E5E7EB' }]} 
+                        style={[styles.btnVer, { backgroundColor: tema.fondo }]} 
                         onPress={() => abrirPrevisualizacion(plantillaDelCatalogo(c.tipo))}
                       >
-                        <Text style={[styles.btnVerText, { color: isDarkMode ? '#F8FAFC' : '#374151' }]}>Ver</Text>
+                        <Text style={[styles.btnVerText, { color: tema.texto }]}>Ver</Text>
                       </TouchableOpacity>
                       <TouchableOpacity 
-                        style={[styles.btnActionList, { backgroundColor: isDarkMode ? '#0284C7' : '#2563EB' }]} 
+                        style={[styles.btnActionList, { backgroundColor: tema.botonFondo }]} 
                         onPress={() => usarDelCatalogo(c.tipo)}
                       >
                         <Text style={styles.btnActionListText}>Usar</Text>
@@ -305,11 +311,11 @@ export default function PlantillasScreen() {
                     </View>
                   </View>
                 ))}
-                <Text style={[styles.seccionTitulo, { color: isDarkMode ? '#94A3B8' : '#6B7280' }]}>Mis plantillas</Text>
+                <Text style={[styles.seccionTitulo, { color: tema.textoSecundario }]}>Mis plantillas</Text>
               </View>
             } 
             ListEmptyComponent={
-              <Text style={[styles.subtitle, { color: isDarkMode ? '#94A3B8' : '#6B7280', textAlign: 'center', marginTop: 20 }]}>
+              <Text style={[styles.subtitle, { color: tema.textoSecundario, textAlign: 'center', marginTop: 20 }]}>
                 Aún no hay plantillas. Crea la primera con el botón de arriba.
               </Text>
             } 
@@ -318,31 +324,31 @@ export default function PlantillasScreen() {
           />
         </View>
       ) : (
-        <ScrollView style={[styles.container, { backgroundColor: isDarkMode ? '#0F172A' : '#F3F4F6' }]} contentContainerStyle={styles.content}>
+        <ScrollView style={[styles.container, { backgroundColor: tema.fondo }]} contentContainerStyle={styles.content}>
           <TouchableOpacity style={styles.btnBack} onPress={() => setMostrarFormulario(false)}>
-            <Text style={[styles.btnBackText, { color: isDarkMode ? '#94A3B8' : '#4B5563' }]}>← Cancelar y volver</Text>
+            <Text style={[styles.btnBackText, { color: tema.texto }]}>← Cancelar y volver</Text>
           </TouchableOpacity>
 
-          <View style={[styles.formCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
+          <View style={[styles.formCard, { backgroundColor: tema.superficie }]}>
             
             {/* SELECTOR DE FORMATO */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#374151' }]}>Formato del Documento:</Text>
+              <Text style={[styles.label, { color: tema.texto }]}>Formato del Documento:</Text>
               <View style={styles.formatRow}>
                 {formatosDisponibles.map((fmt) => (
                   <TouchableOpacity 
                     key={fmt} 
                     style={[
                       styles.formatBtn, 
-                      { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB' },
-                      formatoSeleccionado === fmt && [styles.formatBtnActive, { backgroundColor: isDarkMode ? '#172554' : '#EFF6FF', borderColor: '#38BDF8' }]
+                      { backgroundColor: tema.fondo, borderColor: tema.borde },
+                      formatoSeleccionado === fmt && [styles.formatBtnActive, { backgroundColor: tema.fondo, borderColor: tema.borde }]
                     ]} 
                     onPress={() => setFormatoSeleccionado(fmt)}
                   >
                     <Text style={[
                       styles.formatBtnText, 
-                      { color: isDarkMode ? '#94A3B8' : '#6B7280' },
-                      formatoSeleccionado === fmt && [styles.formatBtnTextActive, { color: isDarkMode ? '#38BDF8' : '#2563EB' }]
+                      { color: tema.textoSecundario },
+                      formatoSeleccionado === fmt && [styles.formatBtnTextActive, { color: tema.acento }]
                     ]}>
                       {fmt}
                     </Text>
@@ -352,51 +358,51 @@ export default function PlantillasScreen() {
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#374151' }]}>Nombre de la Institución:</Text>
+              <Text style={[styles.label, { color: tema.texto }]}>Nombre de la Institución:</Text>
               <TextInput 
-                style={[styles.input, { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB', color: isDarkMode ? '#F8FAFC' : '#111827' }]} 
+                style={[styles.input, { backgroundColor: tema.fondo, borderColor: tema.borde, color: tema.texto }]} 
                 value={nombreInstitucion} 
                 onChangeText={setNombreInstitucion} 
-                placeholderTextColor={isDarkMode ? '#64748B' : '#9CA3AF'}
+                placeholderTextColor={tema.textoSecundario}
                 multiline 
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#374151' }]}>Nombre de la Facultad:</Text>
+              <Text style={[styles.label, { color: tema.texto }]}>Nombre de la Facultad:</Text>
               <TextInput 
-                style={[styles.input, { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB', color: isDarkMode ? '#F8FAFC' : '#111827' }]} 
+                style={[styles.input, { backgroundColor: tema.fondo, borderColor: tema.borde, color: tema.texto }]} 
                 value={nombreFacultad} 
                 onChangeText={setNombreFacultad} 
-                placeholderTextColor={isDarkMode ? '#64748B' : '#9CA3AF'}
+                placeholderTextColor={tema.textoSecundario}
                 multiline 
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#374151' }]}>Título o Año del Encabezado:</Text>
+              <Text style={[styles.label, { color: tema.texto }]}>Título o Año del Encabezado:</Text>
               <TextInput 
-                style={[styles.input, { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB', color: isDarkMode ? '#F8FAFC' : '#111827' }]} 
+                style={[styles.input, { backgroundColor: tema.fondo, borderColor: tema.borde, color: tema.texto }]} 
                 value={tituloAnoEncabezado} 
                 onChangeText={setTituloAnoEncabezado} 
-                placeholderTextColor={isDarkMode ? '#64748B' : '#9CA3AF'}
+                placeholderTextColor={tema.textoSecundario}
                 multiline 
               />
             </View>
 
             {/* CAJA DE SUBIDA DE LOGO */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: isDarkMode ? '#E2E8F0' : '#374151' }]}>Logo de la Institución:</Text>
+              <Text style={[styles.label, { color: tema.texto }]}>Logo de la Institución:</Text>
               <TouchableOpacity 
-                style={[styles.uploadBox, { backgroundColor: isDarkMode ? '#0F172A' : '#F9FAFB', borderColor: isDarkMode ? '#334155' : '#D1D5DB' }]} 
+                style={[styles.uploadBox, { backgroundColor: tema.fondo, borderColor: tema.borde }]} 
                 onPress={seleccionarLogo}
               >
                 {logoUri ? (
                   <Image source={{ uri: logoUri }} style={styles.uploadedLogo} resizeMode="contain" />
                 ) : (
                   <>
-                    <Ionicons name="cloud-upload-outline" size={32} color={isDarkMode ? '#94A3B8' : '#9CA3AF'} />
-                    <Text style={[styles.uploadText, { color: isDarkMode ? '#94A3B8' : '#6B7280' }]}>Subir Logo</Text>
+                    <Ionicons name="cloud-upload-outline" size={32} color={tema.textoSecundario} />
+                    <Text style={[styles.uploadText, { color: tema.textoSecundario }]}>Subir Logo</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -404,7 +410,7 @@ export default function PlantillasScreen() {
 
           </View>
           <TouchableOpacity 
-            style={[styles.btnGuardar, { backgroundColor: isDarkMode ? '#0284C7' : '#2563EB' }]} 
+            style={[styles.btnGuardar, { backgroundColor: tema.botonFondo }]} 
             onPress={guardarNuevaPlantilla}
           >
             <Text style={styles.btnPrimaryText}>Guardar Plantilla Predeterminada</Text>
@@ -423,7 +429,7 @@ export default function PlantillasScreen() {
       {/* --- MODAL DE PREVISUALIZACIÓN --- */}
       <Modal visible={modalVisible} animationType="slide" transparent={true}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: isDarkMode ? '#1E293B' : '#F3F4F6' }]}>
+          <View style={[styles.modalContent, { backgroundColor: tema.fondo }]}>
             <TouchableOpacity style={styles.btnCerrarModal} onPress={() => setModalVisible(false)}>
               <Text style={styles.btnCerrarModalText}>Cerrar Previsualización</Text>
             </TouchableOpacity>
@@ -441,7 +447,7 @@ export default function PlantillasScreen() {
                         resizeMode="contain"
                       />
                     ) : (
-                      <View style={styles.logoPlaceholder}><Text style={{fontSize:8, color:'#9CA3AF'}}>LOGO</Text></View>
+                      <View style={styles.logoPlaceholder}><Text style={{fontSize:8, color:tema.textoSecundario}}>LOGO</Text></View>
                     )}
                     {!esLogoIncluido(plantillaPreview.definicion.cabecera.logoIzquierdo ?? '') && (
                       <>
@@ -490,82 +496,82 @@ export default function PlantillasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   safeArea: { flex: 1 },
   header: { padding: 16, zIndex: 10 },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  subtitle: { fontSize: 13, marginTop: 4 },
+  title: { fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 28, },
+  subtitle: { fontFamily: fuentes.texto, fontSize: 13, marginTop: 4 },
   listContainer: { flex: 1, paddingHorizontal: 16 },
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
   
-  seccionTitulo: { fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 8, marginBottom: 8 },
+  seccionTitulo: { fontFamily: fuentes.textoFuerte, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 8, marginBottom: 8 },
   cardCatalogo: { padding: 16, borderRadius: 12, marginBottom: 12, elevation: 1, gap: 6 },
-  seccionPreview: { fontFamily: 'serif', fontSize: 10, fontWeight: 'bold', color: '#111827', alignSelf: 'flex-start', marginBottom: 6 },
+  seccionPreview: { fontFamily: 'serif', fontSize: 10, fontWeight: 'bold', color: t.texto, alignSelf: 'flex-start', marginBottom: 6 },
   cardList: { padding: 16, borderRadius: 12, marginBottom: 12, elevation: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderLeftWidth: 4 },
   cardInfo: { flex: 1, paddingRight: 10 },
-  cardTitle: { fontSize: 13, fontWeight: 'bold', marginBottom: 2 },
-  cardSubtitle: { fontSize: 12, marginBottom: 2 },
-  cardFormatText: { fontSize: 11, fontStyle: 'italic', marginBottom: 6 },
+  cardTitle: { fontFamily: fuentes.textoFuerte, fontSize: 13, marginBottom: 2 },
+  cardSubtitle: { fontFamily: fuentes.texto, fontSize: 12, marginBottom: 2 },
+  cardFormatText: { fontFamily: fuentes.texto, fontSize: 11, fontStyle: 'italic', marginBottom: 6 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-  badgeText: { fontSize: 10, fontWeight: 'bold' },
+  badgeText: { fontFamily: fuentes.textoFuerte, fontSize: 10, },
   
   actionButtonsRow: { flexDirection: 'row', gap: 6 },
   btnVer: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6 },
-  btnVerText: { fontSize: 12, fontWeight: 'bold' },
+  btnVerText: { fontFamily: fuentes.textoFuerte, fontSize: 12, },
   btnActionList: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6 },
-  btnActionListText: { fontSize: 12, fontWeight: 'bold', color: '#FFFFFF' },
+  btnActionListText: { fontFamily: fuentes.textoFuerte, fontSize: 12, color: t.botonTexto },
   
   formCard: { padding: 16, borderRadius: 12, elevation: 2, marginBottom: 20 },
   inputGroup: { marginBottom: 18 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 13 },
+  label: { fontFamily: fuentes.textoFuerte, fontSize: 13, marginBottom: 8 },
+  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontFamily: fuentes.texto, fontSize: 13 },
   
   formatRow: { flexDirection: 'row', gap: 8 },
   formatBtn: { flex: 1, paddingVertical: 10, borderWidth: 1, borderRadius: 8, alignItems: 'center' },
   formatBtnActive: { borderWidth: 1.5 },
-  formatBtnText: { fontSize: 12, fontWeight: '500' },
+  formatBtnText: { fontFamily: fuentes.texto, fontSize: 12, },
   formatBtnTextActive: { fontWeight: 'bold' },
 
   uploadBox: { height: 120, borderWidth: 2, borderStyle: 'dashed', borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
-  uploadText: { marginTop: 8, fontSize: 13, fontWeight: '500' },
+  uploadText: { marginTop: 8, fontFamily: fuentes.texto, fontSize: 13, },
   uploadedLogo: { width: 100, height: 100, borderRadius: 8 },
   
   btnPrimary: { paddingVertical: 14, borderRadius: 8, alignItems: 'center' },
-  btnPrimaryText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15 },
+  btnPrimaryText: { color: t.botonTexto, fontFamily: fuentes.textoFuerte, fontSize: 15 },
   btnWord: { flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, paddingVertical: 12, borderRadius: 8, marginTop: 10 },
-  btnWordText: { fontWeight: 'bold', fontSize: 14 },
+  btnWordText: { fontFamily: fuentes.textoFuerte, fontSize: 14 },
   btnGuardar: { paddingVertical: 16, borderRadius: 8, alignItems: 'center', elevation: 3 },
   btnBack: { alignSelf: 'flex-start', marginBottom: 15, padding: 5 },
-  btnBackText: { fontWeight: 'bold', fontSize: 14 },
+  btnBackText: { fontFamily: fuentes.textoFuerte, fontSize: 14 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { width: '100%', maxWidth: 500, borderRadius: 12, overflow: 'hidden', maxHeight: '85%' },
-  btnCerrarModal: { backgroundColor: '#111827', padding: 15, alignItems: 'center' },
-  btnCerrarModalText: { color: '#FFFFFF', fontWeight: 'bold' },
+  btnCerrarModal: { backgroundColor: t.botonFondo, padding: 15, alignItems: 'center' },
+  btnCerrarModalText: { color: t.botonTexto, fontWeight: 'bold' },
   
-  paperScroll: { backgroundColor: '#FFFFFF' },
+  paperScroll: { backgroundColor: t.superficie },
   paperContainer: { padding: 24, minHeight: 450, justifyContent: 'space-between' },
   
   headerOficialContainer: { width: '100%' },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
   logoOficial: { width: 45, height: 45, marginRight: 10 },
   logoHorizontal: { width: 130, height: 38, marginRight: 10 },
-  logoPlaceholder: { width: 45, height: 45, borderRadius: 22.5, backgroundColor: '#E5E7EB', marginRight: 10, justifyContent: 'center', alignItems: 'center' },
-  separatorVertical: { width: 1, height: 45, backgroundColor: '#D1D5DB', marginRight: 10 },
+  logoPlaceholder: { width: 45, height: 45, borderRadius: 22.5, backgroundColor: t.fondo, marginRight: 10, justifyContent: 'center', alignItems: 'center' },
+  separatorVertical: { width: 1, height: 45, backgroundColor: t.fondo, marginRight: 10 },
   universidadCol: { flex: 1 },
-  univTextBold: { fontSize: 8, fontWeight: 'bold', color: '#111827', fontFamily: 'serif' },
+  univTextBold: { fontSize: 8, fontWeight: 'bold', color: t.texto, fontFamily: 'serif' },
   facultadCol: { alignItems: 'flex-end', flex: 1.2 },
-  facultadText: { fontSize: 8, fontWeight: 'bold', color: '#111827', fontFamily: 'serif', textAlign: 'right' },
+  facultadText: { fontSize: 8, fontWeight: 'bold', color: t.texto, fontFamily: 'serif', textAlign: 'right' },
   anioText: { fontSize: 9, fontStyle: 'italic', fontWeight: 'bold', textAlign: 'center', marginBottom: 10, fontFamily: 'serif' },
-  lineaDelgada: { height: 1, backgroundColor: '#9CA3AF', width: '100%' },
+  lineaDelgada: { height: 1, backgroundColor: t.botonFondo, width: '100%' },
   
   bodyApa: { flex: 1, justifyContent: 'flex-start', alignItems: 'flex-start', marginVertical: 24 },
-  apaPlaceholderText: { fontFamily: 'serif', color: '#9CA3AF', fontSize: 12, textAlign: 'center' },
+  apaPlaceholderText: { fontFamily: 'serif', color: t.textoSecundario, fontSize: 12, textAlign: 'center' },
 
   footerOficialContainer: { width: '100%', alignItems: 'center', marginTop: 'auto' },
-  lineaGruesaFooter: { height: 3, backgroundColor: '#111827', width: '100%', marginBottom: 2 },
-  lineaDelgadaFooter: { height: 1, backgroundColor: '#111827', width: '100%', marginBottom: 8 },
-  footerInfoText: { fontSize: 9, color: '#111827', fontFamily: 'serif' },
-  footerInfoTextBold: { fontSize: 9, fontWeight: 'bold', color: '#111827', fontFamily: 'serif' },
+  lineaGruesaFooter: { height: 3, backgroundColor: t.botonFondo, width: '100%', marginBottom: 2 },
+  lineaDelgadaFooter: { height: 1, backgroundColor: t.botonFondo, width: '100%', marginBottom: 8 },
+  footerInfoText: { fontSize: 9, color: t.texto, fontFamily: 'serif' },
+  footerInfoTextBold: { fontSize: 9, fontWeight: 'bold', color: t.texto, fontFamily: 'serif' },
 });

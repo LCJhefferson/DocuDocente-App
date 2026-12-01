@@ -1,31 +1,23 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { fuentes, Tema } from '../constants/tema';
 import { Cargando } from '../src/components/Cargando';
+import { Logotipo } from '../src/components/Logotipo';
+import { BotonPrincipal } from '../src/components/ui/BotonPrincipal';
+import { CampoTexto } from '../src/components/ui/CampoTexto';
 import { useAuth } from '../src/context/AuthContext';
+import { useEstilos } from '../src/hooks/useTema';
 
 export default function LoginScreen() {
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
-  const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [procesando, setProcesando] = useState(false);
 
   const { iniciarSesion } = useAuth();
   const router = useRouter();
+  const estilos = useEstilos(crearEstilos);
 
   const handleLogin = async () => {
     if (!usuario.trim() || !contrasena.trim()) {
@@ -45,107 +37,50 @@ export default function LoginScreen() {
     }
   };
 
-  const handleOlvideContrasena = () => {
-    router.push('/recuperar');
-  };
-
-  const handleCrearCuenta = () => {
-    router.push('/registro');
-  };
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.contenedor}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+    <SafeAreaView style={estilos.safeArea}>
+      <KeyboardAvoidingView style={estilos.contenedor} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={styles.scrollContainer}
+          contentContainerStyle={estilos.scrollContainer}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Logo Principal con el Arrendajo y Nombre */}
-          <View style={styles.contenedorLogo}>
-            <Image
-              source={require('../assets/images/arrendajo_posado.png')}
-              style={styles.logoImagen}
-              resizeMode="contain"
-            />
+          <View style={estilos.contenedorLogo}>
+            <Logotipo tamano={52} />
+            <Text style={estilos.subtitulo}>Ingresa con tu cuenta de docente</Text>
           </View>
 
-          {/* Formulario de Login */}
-          <View style={styles.formulario}>
-            {/* Campo Usuario / Email */}
-            <View style={styles.grupoInput}>
-              <Text style={styles.label}>Email Address</Text>
-              <TextInput
-                style={styles.input}
-                placeholder=""
-                value={usuario}
-                onChangeText={setUsuario}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
+          <CampoTexto
+            etiqueta="Correo electrónico"
+            value={usuario}
+            onChangeText={setUsuario}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+          <CampoTexto etiqueta="Contraseña" value={contrasena} onChangeText={setContrasena} clave />
 
-            {/* Campo Contraseña */}
-            <View style={styles.grupoInput}>
-              <Text style={styles.label}>Password</Text>
-              <View style={styles.contenedorPassword}>
-                <TextInput
-                  style={[styles.input, styles.inputPassword]}
-                  placeholder=""
-                  value={contrasena}
-                  onChangeText={setContrasena}
-                  secureTextEntry={!mostrarContrasena}
-                />
-                <TouchableOpacity
-                  onPress={() => setMostrarContrasena(!mostrarContrasena)}
-                  style={styles.iconoOjo}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons
-                    name={mostrarContrasena ? 'eye-outline' : 'eye-off-outline'}
-                    size={20}
-                    color="#8E9AA0"
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
+          <BotonPrincipal texto="Iniciar sesión" onPress={handleLogin} deshabilitado={procesando} />
 
-            {/* Botón Iniciar Sesión */}
-            <TouchableOpacity
-              style={styles.botonLogin}
-              onPress={handleLogin}
-              disabled={procesando}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.textoBoton}>Iniciar Sesión</Text>
+          <View style={estilos.contenedorEnlaces}>
+            <TouchableOpacity onPress={() => router.push('/recuperar')} activeOpacity={0.7}>
+              <Text style={estilos.textoOlvide}>¿Olvidaste tu contraseña?</Text>
             </TouchableOpacity>
 
-            {/* Enlaces de Acción */}
-            <View style={styles.contenedorEnlaces}>
-              <TouchableOpacity onPress={handleOlvideContrasena} activeOpacity={0.7}>
-                <Text style={styles.textoOlvide}>¿Olvidaste tu contraseña?</Text>
+            <View style={estilos.contenedorRegistro}>
+              <Text style={estilos.textoSinCuenta}>¿No tienes cuenta? </Text>
+              <TouchableOpacity
+                onPress={() => router.push('/registro')}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Text style={estilos.textoCrearCuenta}>Crear cuenta</Text>
               </TouchableOpacity>
-
-              <View style={styles.contenedorRegistro}>
-                <Text style={styles.textoSinCuenta}>no tengo cuenta? </Text>
-                <TouchableOpacity
-                  onPress={handleCrearCuenta}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Text style={styles.textoCrearCuenta}>Crear cuenta</Text>
-                </TouchableOpacity>
-              </View>
             </View>
           </View>
         </ScrollView>
 
-        {/* Overlay de Carga */}
         <Modal visible={procesando} transparent animationType="fade">
-          <View style={styles.overlayCarga}>
+          <View style={estilos.overlayCarga}>
             <Cargando mensaje="Autenticando y sincronizando expedientes..." />
           </View>
         </Modal>
@@ -154,106 +89,16 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  contenedor: {
-    flex: 1,
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingBottom: 24,
-  },
-  contenedorLogo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 30,
-    marginTop: 10,
-  },
-  logoImagen: {
-    width: '100%',
-    height: 170,
-  },
-  formulario: {
-    width: '100%',
-  },
-  grupoInput: {
-    marginBottom: 24,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#83968C',
-    marginBottom: 4,
-  },
-  input: {
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#A8B9C2',
-    fontSize: 16,
-    color: '#1C252C',
-    paddingVertical: 8,
-    paddingHorizontal: 0,
-  },
-  contenedorPassword: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  inputPassword: {
-    paddingRight: 36,
-  },
-  iconoOjo: {
-    position: 'absolute',
-    right: 0,
-    bottom: 8,
-    padding: 4,
-  },
-  botonLogin: {
-    backgroundColor: '#1E88E5',
-    paddingVertical: 15,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 16,
-    elevation: 3,
-    shadowColor: '#1E88E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-  },
-  textoBoton: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  contenedorEnlaces: {
-    alignItems: 'center',
-    marginTop: 32,
-    gap: 16,
-  },
-  textoOlvide: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#212631',
-  },
-  contenedorRegistro: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  textoSinCuenta: {
-    fontSize: 14,
-    color: '#8A999F',
-  },
-  textoCrearCuenta: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#124874',
-  },
-  overlayCarga: {
-    flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-  },
+const crearEstilos = (t: Tema) => ({
+  safeArea: { flex: 1, backgroundColor: t.fondo },
+  contenedor: { flex: 1 },
+  scrollContainer: { flexGrow: 1, justifyContent: 'center' as const, paddingHorizontal: 28, paddingBottom: 24 },
+  contenedorLogo: { alignItems: 'center' as const, marginBottom: 44, marginTop: 10, gap: 10 },
+  subtitulo: { fontFamily: fuentes.texto, fontSize: 14, color: t.textoSecundario },
+  contenedorEnlaces: { alignItems: 'center' as const, marginTop: 28, gap: 14 },
+  textoOlvide: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.texto },
+  contenedorRegistro: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 4 },
+  textoSinCuenta: { fontFamily: fuentes.texto, fontSize: 14, color: t.textoSecundario },
+  textoCrearCuenta: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.acento },
+  overlayCarga: { flex: 1, backgroundColor: t.fondo },
 });

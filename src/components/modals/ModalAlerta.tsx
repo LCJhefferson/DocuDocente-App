@@ -2,6 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { fuentes, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../../src/hooks/useTema';
+
 export type TipoAlerta = 'exito' | 'error' | 'advertencia' | 'confirmacion';
 
 interface ModalAlertaProps {
@@ -25,42 +28,44 @@ export const ModalAlerta: React.FC<ModalAlertaProps> = ({
   onClose,
   onConfirmar,
 }) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const obtenerConfiguracionTipo = () => {
     switch (tipo) {
       case 'exito':
         return {
           icono: 'checkmark-sharp' as const,
-          colorIcono: '#10B981',
-          colorFondoIcono: '#D1FAE5',
-          colorBoton: '#10B981',
+          colorIcono: tema.texto,
+          colorFondoIcono: tema.fondo,
+          colorBoton: tema.botonFondo,
         };
       case 'error':
         return {
           icono: 'close-sharp' as const,
-          colorIcono: '#EF4444',
-          colorFondoIcono: '#FEE2E2',
-          colorBoton: '#EF4444',
+          colorIcono: tema.peligro,
+          colorFondoIcono: tema.fondo,
+          colorBoton: tema.peligro,
         };
       case 'advertencia':
         return {
           icono: 'warning-outline' as const,
-          colorIcono: '#F59E0B',
-          colorFondoIcono: '#FEF3C7',
-          colorBoton: '#F59E0B',
+          colorIcono: tema.texto,
+          colorFondoIcono: tema.fondo,
+          colorBoton: tema.botonFondo,
         };
       case 'confirmacion':
         return {
           icono: 'help-outline' as const,
-          colorIcono: '#3B82F6',
-          colorFondoIcono: '#DBEAFE',
-          colorBoton: '#3B82F6',
+          colorIcono: tema.acento,
+          colorFondoIcono: tema.fondo,
+          colorBoton: tema.botonFondo,
         };
       default:
         return {
           icono: 'information-outline' as const,
-          colorIcono: '#0284C7',
-          colorFondoIcono: '#E0F2FE',
-          colorBoton: '#0284C7',
+          colorIcono: tema.acento,
+          colorFondoIcono: tema.fondo,
+          colorBoton: tema.botonFondo,
         };
     }
   };
@@ -79,7 +84,7 @@ export const ModalAlerta: React.FC<ModalAlertaProps> = ({
         <View style={styles.tarjetaModal}>
           <View style={[styles.contenedorIcono, { backgroundColor: config.colorFondoIcono }]}>
             <View style={[styles.circuloInternoIcono, { backgroundColor: config.colorIcono }]}>
-              <Ionicons name={config.icono} size={32} color="#FFFFFF" />
+              <Ionicons name={config.icono} size={32} color={tema.botonTexto} />
             </View>
           </View>
 
@@ -117,7 +122,7 @@ export const ModalAlerta: React.FC<ModalAlertaProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const crear_styles = (t: Tema) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
@@ -128,7 +133,7 @@ const styles = StyleSheet.create({
   tarjetaModal: {
     width: '100%',
     maxWidth: 340,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.superficie,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
@@ -154,15 +159,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titulo: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontFamily: fuentes.textoFuerte, fontSize: 20,
+    color: t.texto,
     textAlign: 'center',
     marginBottom: 8,
   },
   mensaje: {
-    fontSize: 14,
-    color: '#64748B',
+    fontFamily: fuentes.texto, fontSize: 14,
+    color: t.textoSecundario,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -181,16 +185,14 @@ const styles = StyleSheet.create({
   },
   botonCancelar: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: t.fondo,
   },
   textoBotonCancelar: {
-    color: '#475569',
-    fontSize: 15,
-    fontWeight: '600',
+    color: t.texto,
+    fontFamily: fuentes.textoFuerte, fontSize: 15,
   },
   textoBotonPrincipal: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: t.botonTexto,
+    fontFamily: fuentes.textoFuerte, fontSize: 15,
   },
 });

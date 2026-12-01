@@ -6,6 +6,9 @@ import { DefinicionPlantilla, TipoSeccion } from '../../models/Plantilla';
 import { AnalisisDocx } from '../../utils/analizarDocx';
 import { fuenteLogo } from '../../utils/logos';
 
+import { fuentes, Tema } from '../../../constants/tema';
+import { useEstilos, useTema } from '../../../src/hooks/useTema';
+
 const NOMBRE_TIPO: Record<TipoSeccion, string> = {
   apertura: 'Apertura',
   datos_generales: 'Datos generales',
@@ -35,6 +38,8 @@ const lineas = (texto: string) => texto.split('\n').map((l) => l.trim()).filter(
 
 /** "Resultado del análisis": el docente revisa y corrige lo detectado antes de guardar */
 export const ResultadoAnalisis = ({ visible, nombreInicial, analisis, onCancelar, onGuardar }: Props) => {
+  const tema = useTema();
+  const styles = useEstilos(crear_styles);
   const [nombre, setNombre] = useState(nombreInicial);
   const [def, setDef] = useState<DefinicionPlantilla | null>(analisis?.definicion ?? null);
 
@@ -113,7 +118,7 @@ export const ResultadoAnalisis = ({ visible, nombreInicial, analisis, onCancelar
                 <Text style={styles.tipo}>{NOMBRE_TIPO[s.tipo]}</Text>
               </View>
               <TouchableOpacity onPress={() => quitarSeccion(i)} accessibilityLabel="Quitar sección" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="close-circle-outline" size={22} color="#94A3B8" />
+                <Ionicons name="close-circle-outline" size={22} color={tema.textoSecundario} />
               </TouchableOpacity>
             </View>
           );
@@ -128,7 +133,7 @@ export const ResultadoAnalisis = ({ visible, nombreInicial, analisis, onCancelar
 
         {hallazgos.avisos.map((a) => (
           <View key={a} style={styles.aviso}>
-            <Ionicons name="information-circle-outline" size={16} color="#B45309" />
+            <Ionicons name="information-circle-outline" size={16} color={tema.texto} />
             <Text style={styles.textoAviso}>{a}</Text>
           </View>
         ))}
@@ -144,27 +149,27 @@ export const ResultadoAnalisis = ({ visible, nombreInicial, analisis, onCancelar
   );
 };
 
-const styles = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: '#F3F4F6' },
+const crear_styles = (t: Tema) => StyleSheet.create({
+  fondo: { flex: 1, backgroundColor: t.fondo },
   contenido: { padding: 16, paddingTop: 40, paddingBottom: 48 },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: '#111827' },
-  ayuda: { fontSize: 13, color: '#6B7280', marginTop: 4 },
-  seccion: { fontSize: 13, fontWeight: 'bold', color: '#374151', marginTop: 20, marginBottom: 8 },
-  tarjeta: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, gap: 6 },
-  norma: { fontSize: 16, fontWeight: 'bold', color: '#2563EB' },
+  titulo: { fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 20, color: t.texto },
+  ayuda: { fontFamily: fuentes.texto, fontSize: 13, color: t.textoSecundario, marginTop: 4 },
+  seccion: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.texto, marginTop: 20, marginBottom: 8 },
+  tarjeta: { backgroundColor: t.superficie, borderRadius: 12, padding: 14, gap: 6 },
+  norma: { fontFamily: fuentes.textoFuerte, fontSize: 16, color: t.acento },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   logo: { width: 120, height: 48 },
-  etiqueta: { fontSize: 12, fontWeight: '600', color: '#6B7280', marginTop: 6 },
-  input: { borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 8, padding: 10, fontSize: 13, backgroundColor: '#FFFFFF' },
+  etiqueta: { fontFamily: fuentes.textoFuerte, fontSize: 12, color: t.textoSecundario, marginTop: 6 },
+  input: { borderWidth: 1, borderColor: t.borde, borderRadius: 8, padding: 10, fontFamily: fuentes.texto, fontSize: 13, backgroundColor: t.superficie },
   campo: { marginBottom: 10 },
-  textoChico: { fontSize: 12, color: '#374151' },
-  filaSeccion: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, marginBottom: 6, gap: 8 },
-  textoSeccion: { fontSize: 13, fontWeight: '600', color: '#111827' },
-  tipo: { fontSize: 11, color: '#6B7280', marginTop: 2 },
-  aviso: { flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: '#FEF3C7', borderRadius: 8, padding: 8, marginTop: 8 },
-  textoAviso: { flex: 1, fontSize: 12, color: '#B45309' },
-  boton: { backgroundColor: '#2563EB', paddingVertical: 15, borderRadius: 10, alignItems: 'center', marginTop: 24 },
-  textoBoton: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15 },
+  textoChico: { fontFamily: fuentes.texto, fontSize: 12, color: t.texto },
+  filaSeccion: { flexDirection: 'row', alignItems: 'center', backgroundColor: t.superficie, borderRadius: 10, padding: 12, marginBottom: 6, gap: 8 },
+  textoSeccion: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.texto },
+  tipo: { fontFamily: fuentes.texto, fontSize: 11, color: t.textoSecundario, marginTop: 2 },
+  aviso: { flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: t.fondo, borderRadius: 8, padding: 8, marginTop: 8 },
+  textoAviso: { flex: 1, fontFamily: fuentes.texto, fontSize: 12, color: t.texto },
+  boton: { backgroundColor: t.botonFondo, paddingVertical: 15, borderRadius: 10, alignItems: 'center', marginTop: 24 },
+  textoBoton: { color: t.botonTexto, fontFamily: fuentes.textoFuerte, fontSize: 15 },
   botonSecundario: { paddingVertical: 14, alignItems: 'center' },
-  textoSecundario: { color: '#4B5563', fontWeight: 'bold', fontSize: 14 },
+  textoSecundario: { color: t.texto, fontFamily: fuentes.textoFuerte, fontSize: 14 },
 });

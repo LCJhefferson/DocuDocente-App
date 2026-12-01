@@ -2,19 +2,12 @@ import { RequisitosContrasena } from '../src/components/cuenta/RequisitosContras
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { fuentes, inclinacionTitulo, radios, Tema } from '../constants/tema';
+import { BotonPrincipal } from '../src/components/ui/BotonPrincipal';
+import { CampoTexto } from '../src/components/ui/CampoTexto';
+import { useEstilos, useTema } from '../src/hooks/useTema';
 import { AuthService } from '../src/services/authService';
 import { esCorreoValido, validarContrasena } from '../src/utils/validaciones';
 
@@ -27,13 +20,14 @@ export default function RecuperarScreen() {
   const [codigo, setCodigo] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmar, setConfirmar] = useState('');
-  const [mostrar, setMostrar] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const enCurso = useRef(false);
   const revision = useRef(0);
   const [verificando, setVerificando] = useState(false);
   const [verificadoHasta, setVerificadoHasta] = useState<number | null>(null);
   const [errorCodigo, setErrorCodigo] = useState('');
+  const tema = useTema();
+  const styles = useEstilos(crearEstilos);
 
   useEffect(() => {
     if (verificadoHasta === null) return;
@@ -107,7 +101,7 @@ export default function RecuperarScreen() {
       <KeyboardAvoidingView style={styles.contenedor} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => router.back()} style={styles.botonAtras} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name="arrow-back" size={24} color="#1C252C" />
+            <Ionicons name="arrow-back" size={24} color={tema.texto} />
           </TouchableOpacity>
 
           <Text style={styles.titulo}>Recuperar contraseña</Text>
@@ -118,21 +112,17 @@ export default function RecuperarScreen() {
           </Text>
 
           {paso === 'correo' ? (
-            <View style={styles.grupoInput}>
-              <Text style={styles.label}>Correo electrónico</Text>
-              <TextInput
-                style={styles.input}
-                editable={!procesando}
-                value={correo}
-                maxLength={254}
-                onChangeText={setCorreo}
-                placeholder="nombre@gmail.com"
-                placeholderTextColor="#A8B9C2"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+            <CampoTexto
+              etiqueta="Correo electrónico"
+              editable={!procesando}
+              value={correo}
+              maxLength={254}
+              onChangeText={setCorreo}
+              placeholder="nombre@gmail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
           ) : (
             <>
               <View style={styles.grupoInput}>
@@ -160,57 +150,34 @@ export default function RecuperarScreen() {
                   />
                 </View>
                 <View style={styles.estadoCodigo} accessibilityLiveRegion="polite">
-                  {verificando ? <ActivityIndicator size="small" color="#1E88E5" /> : verificadoHasta !== null ? <Ionicons name="checkmark" size={18} color="#218653" /> : null}
+                  {verificando ? <ActivityIndicator size="small" color={tema.acento} /> : verificadoHasta !== null ? <Ionicons name="checkmark" size={18} color={tema.acento} /> : null}
                   <Text style={[styles.estadoTexto, verificadoHasta !== null && styles.verde, !!errorCodigo && styles.error]}>
                     {verificando ? 'Verificando código…' : verificadoHasta !== null ? 'Código verificado' : errorCodigo || 'Ingresa los 6 dígitos del correo.'}
                   </Text>
                 </View>
               </View>
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>Nueva contraseña</Text>
-                <View style={styles.contenedorPassword}>
-                  <TextInput
-                    style={[styles.input, styles.inputPassword]}
-                    value={nueva}
-                    autoCorrect={false}
-                    maxLength={128}
-                    onChangeText={setNueva}
-                    secureTextEntry={!mostrar}
-                    autoCapitalize="none"
-                  />
-                  <TouchableOpacity style={styles.iconoOjo} onPress={() => setMostrar(!mostrar)}>
-                    <Ionicons name={mostrar ? 'eye-off-outline' : 'eye-outline'} size={20} color="#83968C" />
-                  </TouchableOpacity>
-                </View>
-                <RequisitosContrasena valor={nueva} />
-              </View>
-              <View style={styles.grupoInput}>
-                <Text style={styles.label}>{confirmar ? (confirmar === nueva ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden') : 'Confirmar contraseña'}</Text>
-                <TextInput
-                  style={styles.input}
+              <CampoTexto etiqueta="Nueva contraseña" value={nueva} autoCorrect={false} maxLength={128} onChangeText={setNueva} autoCapitalize="none" clave />
+              <RequisitosContrasena valor={nueva} />
+              <View style={{ marginTop: 18 }}>
+                <CampoTexto
+                  etiqueta={confirmar ? (confirmar === nueva ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden') : 'Confirmar contraseña'}
                   value={confirmar}
                   autoCorrect={false}
                   maxLength={128}
                   onChangeText={setConfirmar}
-                  secureTextEntry={!mostrar}
                   autoCapitalize="none"
+                  clave
                 />
               </View>
             </>
           )}
 
-          <TouchableOpacity
-            style={[styles.boton, deshabilitado && styles.botonDeshabilitado]}
+          <BotonPrincipal
+            texto={paso === 'correo' ? 'Enviar código' : 'Cambiar contraseña'}
             onPress={paso === 'correo' ? enviarCodigo : cambiarContrasena}
-            disabled={deshabilitado}
-            accessibilityState={{ disabled: deshabilitado }}
-          >
-            {procesando ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.textoBoton}>{paso === 'correo' ? 'Enviar código' : 'Cambiar contraseña'}</Text>
-            )}
-          </TouchableOpacity>
+            deshabilitado={deshabilitado}
+            cargando={procesando}
+          />
 
           {paso === 'codigo' && (
             <TouchableOpacity onPress={enviarCodigo} disabled={procesando || verificando} style={styles.enlace}>
@@ -223,47 +190,33 @@ export default function RecuperarScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+const crearEstilos = (t: Tema) => ({
+  safeArea: { flex: 1, backgroundColor: t.fondo },
   contenedor: { flex: 1 },
   scrollContainer: { flexGrow: 1, paddingHorizontal: 28, paddingVertical: 24 },
-  botonAtras: { alignSelf: 'flex-start', marginBottom: 24 },
-  titulo: { fontSize: 26, fontWeight: '700', color: '#124874', marginBottom: 8 },
-  subtitulo: { fontSize: 14, color: '#8A999F', lineHeight: 20, marginBottom: 32 },
-  grupoInput: { marginBottom: 24 },
-  label: { fontSize: 13, fontWeight: '600', color: '#83968C', marginBottom: 4 },
-  input: {
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#A8B9C2',
-    fontSize: 16,
-    color: '#1C252C',
-    paddingVertical: 8,
-    paddingHorizontal: 0,
+  botonAtras: { alignSelf: 'flex-start' as const, marginBottom: 28 },
+  titulo: { fontFamily: fuentes.titulo, fontSize: 28, color: t.texto, letterSpacing: -0.5, transform: inclinacionTitulo, marginBottom: 10 },
+  subtitulo: { fontFamily: fuentes.texto, fontSize: 15, color: t.textoSecundario, lineHeight: 22, marginBottom: 30 },
+  grupoInput: { marginBottom: 22 },
+  label: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.texto, marginBottom: 4 },
+  codigoContenedor: { position: 'relative' as const, marginTop: 8, height: 54 },
+  codigoFila: { flexDirection: 'row' as const, gap: 8, height: 54 },
+  casilla: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: t.borde,
+    borderRadius: radios.campo,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: t.superficie,
   },
-  codigoContenedor: { position: 'relative', marginTop: 8, height: 46 },
-  codigoFila: { flexDirection: 'row', gap: 8, height: 46 },
-  casilla: { flex: 1, borderWidth: 1, borderColor: '#DCE3E8', borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAFCFD' },
-  casillaVerificada: { borderColor: '#218653' },
-  digito: { fontSize: 20, fontWeight: '600', color: '#1C252C' },
-  codigoEntrada: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0 },
-  estadoCodigo: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 9 },
-  estadoTexto: { flex: 1, fontSize: 12, color: '#667581' },
-  verde: { color: '#218653' },
-  error: { color: '#B42318' },
-  contenedorPassword: { position: 'relative', justifyContent: 'center' },
-  inputPassword: { paddingRight: 36 },
-  iconoOjo: { position: 'absolute', right: 0, bottom: 8, padding: 4 },
-  ayuda: { fontSize: 12, color: '#8A999F', marginTop: 6 },
-  boton: {
-    backgroundColor: '#1E88E5',
-    paddingVertical: 15,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 16,
-    elevation: 3,
-  },
-  botonDeshabilitado: { opacity: 0.6 },
-  textoBoton: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  enlace: { alignItems: 'center', marginTop: 24 },
-  textoEnlace: { fontSize: 14, fontWeight: '700', color: '#124874' },
+  casillaVerificada: { borderColor: t.acento },
+  digito: { fontFamily: fuentes.textoFuerte, fontSize: 22, color: t.texto },
+  codigoEntrada: { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0, opacity: 0 },
+  estadoCodigo: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 10 },
+  estadoTexto: { flex: 1, fontFamily: fuentes.texto, fontSize: 12, color: t.textoSecundario },
+  verde: { color: t.acento },
+  error: { color: t.peligro },
+  enlace: { alignItems: 'center' as const, marginTop: 24 },
+  textoEnlace: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.acento },
 });

@@ -20,6 +20,7 @@ import { useEstilos, useTema } from '../../../src/hooks/useTema';
 interface Props {
   visible: boolean;
   curso: Curso | null;
+  modoInicialEdicion?: boolean;
   onClose: () => void;
   onUpdate: (
     cursoId: string,
@@ -32,6 +33,7 @@ interface Props {
 export const ModalOpcionesCurso: React.FC<Props> = ({
   visible,
   curso,
+  modoInicialEdicion = false,
   onClose,
   onUpdate,
   onDelete,
@@ -46,7 +48,6 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
   const [editSemestre, setEditSemestre] = useState('');
   const [actualizando, setActualizando] = useState(false);
 
-  // Estado del modal de alerta personalizado
   const [alerta, setAlerta] = useState<{
     visible: boolean;
     tipo: TipoAlerta;
@@ -68,8 +69,8 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
       setEditCiclo(curso.ciclo || '');
       setEditSemestre(curso.semestre || '');
     }
-    setModoEdicion(false);
-  }, [curso, visible]);
+    setModoEdicion(visible ? modoInicialEdicion : false);
+  }, [curso, visible, modoInicialEdicion]);
 
   if (!curso) return null;
 
@@ -113,11 +114,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
         semestre: editSemestre.trim(),
       });
       setModoEdicion(false);
-      mostrarAlerta(
-        'exito',
-        '¡Éxito!',
-        'El curso ha sido actualizado correctamente.'
-      );
+      mostrarAlerta('exito', '¡Éxito!', 'El curso ha sido actualizado correctamente.');
     } catch (error: any) {
       mostrarAlerta(
         'error',
@@ -140,6 +137,14 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
       },
       'Sí, eliminar'
     );
+  };
+
+  const regresarDeEdicion = () => {
+    if (modoInicialEdicion) {
+      onClose();
+    } else {
+      setModoEdicion(false);
+    }
   };
 
   return (
@@ -229,7 +234,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
             <View style={styles.contenedorCentroEdicion}>
               <View style={styles.headerEdicionSuperior}>
                 <TouchableOpacity
-                  onPress={() => setModoEdicion(false)}
+                  onPress={regresarDeEdicion}
                   style={styles.botonVolverCircleEdicion}
                 >
                   <Ionicons name="chevron-back" size={24} color={tema.texto} />
@@ -285,7 +290,7 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
                 <View style={styles.modalBotonesEdicion}>
                   <TouchableOpacity
                     style={[styles.botonModal, styles.botonCancelar]}
-                    onPress={() => setModoEdicion(false)}
+                    onPress={regresarDeEdicion}
                   >
                     <Text style={styles.textoBotonCancelar}>Cancelar</Text>
                   </TouchableOpacity>
@@ -308,7 +313,6 @@ export const ModalOpcionesCurso: React.FC<Props> = ({
         </SafeAreaView>
       </Modal>
 
-      {/* Componente Modular de Alerta / Feedback */}
       <ModalAlerta
         visible={alerta.visible}
         tipo={alerta.tipo}

@@ -4,7 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
   Alert,
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -13,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { comprimirImagen } from '../../utils/imagenes';
 
@@ -57,6 +56,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   const tema = useTema();
   const styles = useEstilos(crear_styles);
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [nombreActividad, setNombreActividad] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -168,7 +168,13 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: Math.max(insets.top, 12),
+              paddingBottom: Math.max(insets.bottom, 24) + 12,
+            },
+          ]}
         >
           {/* CABECERA */}
           <Text style={[styles.tituloModal, { color: tema.texto }]}>
@@ -179,13 +185,6 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
               {subtitulo ?? `Curso: ${nombreCurso} · ${unidadActual}`}
             </Text>
           )}
-
-          {/* ÍCONO DEL FORMULARIO */}
-          <View style={styles.contenedorMascota}>
-            <View style={{ width: 88, height: 88, borderRadius: 26, backgroundColor: tema.superficie, borderWidth: 1, borderColor: tema.borde, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="images-outline" size={40} color={tema.texto} />
-            </View>
-          </View>
 
           {/* BOTÓN VOLVER CIRCULAR */}
           <TouchableOpacity
@@ -389,23 +388,15 @@ const crear_styles = (t: Tema) => StyleSheet.create({
     paddingBottom: 32,
   },
   tituloModal: {
-    fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 20,
+    fontFamily: fuentes.titulo, letterSpacing: -0.4, transform: [{ skewX: '-10deg' }], fontSize: 26,
     textAlign: 'center',
+    marginTop: 4,
   },
   subtituloModal: {
     fontFamily: fuentes.texto, fontSize: 13,
     textAlign: 'center',
     marginTop: 4,
-    marginBottom: 12,
-  },
-  contenedorMascota: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 8,
-  },
-  imagenMascota: {
-    width: 150,
-    height: 150,
+    marginBottom: 16,
   },
   botonVolver: {
     width: 42,

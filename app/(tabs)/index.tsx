@@ -24,9 +24,9 @@ export default function CursosScreen() {
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
 
-  // Modales
   const [modalCrearVisible, setModalCrearVisible] = useState(false);
   const [modalOpcionesVisible, setModalOpcionesVisible] = useState(false);
+  const [modoInicialEdicion, setModoInicialEdicion] = useState(false);
   const [modalMenuVisible, setModalMenuVisible] = useState(false);
   const [cursoSeleccionado, setCursoSeleccionado] = useState<Curso | null>(null);
 
@@ -82,7 +82,6 @@ export default function CursosScreen() {
     cargarCursos();
   };
 
-  // ✅ Eliminación directa: El modal estilizado ModalAlerta ya pidió la confirmación del usuario
   const manejarEliminarCurso = async (curso: Curso) => {
     try {
       await CursoService.eliminarCurso(curso.id, perfilDocente?.id);
@@ -94,6 +93,27 @@ export default function CursosScreen() {
     }
   };
 
+  const confirmarEliminarDirecto = (curso: Curso) => {
+    Alert.alert(
+      '¿Eliminar curso?',
+      `Esta acción eliminará el curso "${curso.nombre}" permanentemente y no se podrá deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sí, eliminar',
+          style: 'destructive',
+          onPress: () => manejarEliminarCurso(curso),
+        },
+      ]
+    );
+  };
+
+  const abrirEditarCurso = (curso: Curso) => {
+    setCursoSeleccionado(curso);
+    setModoInicialEdicion(true);
+    setModalOpcionesVisible(true);
+  };
+
   const irAEvidenciasCurso = (curso: Curso) => {
     router.push({
       pathname: '/curso/[id]',
@@ -103,6 +123,7 @@ export default function CursosScreen() {
 
   const manejarIrAGenerarReporte = (cursoId: string) => {
     setModalOpcionesVisible(false);
+    setModoInicialEdicion(false);
     setCursoSeleccionado(null);
     router.push({
       pathname: '/(tabs)/two',
@@ -152,10 +173,9 @@ export default function CursosScreen() {
             <CursoCard
               curso={item}
               onPress={() => irAEvidenciasCurso(item)}
-              onOpenOptions={() => {
-                setCursoSeleccionado(item);
-                setModalOpcionesVisible(true);
-              }}
+              onEditar={abrirEditarCurso}
+              onGenerarReporte={(curso) => manejarIrAGenerarReporte(curso.id)}
+              onEliminar={confirmarEliminarDirecto}
             />
           )}
         />
@@ -181,8 +201,10 @@ export default function CursosScreen() {
       <ModalOpcionesCurso
         visible={modalOpcionesVisible}
         curso={cursoSeleccionado}
+        modoInicialEdicion={modoInicialEdicion}
         onClose={() => {
           setModalOpcionesVisible(false);
+          setModoInicialEdicion(false);
           setCursoSeleccionado(null);
         }}
         onUpdate={manejarActualizarCurso}

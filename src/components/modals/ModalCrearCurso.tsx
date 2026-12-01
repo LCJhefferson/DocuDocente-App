@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 
 import { fuentes, Tema } from '../../../constants/tema';
@@ -34,6 +34,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
   const tema = useTema();
   const styles = useEstilos(crear_styles);
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [nombre, setNombre] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -71,7 +72,11 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
       <SafeAreaView
         style={[
           styles.pantallaCompleta,
-          { backgroundColor: tema.superficie },
+          {
+            backgroundColor: tema.superficie,
+            paddingTop: Math.max(insets.top, 12),
+            paddingBottom: Math.max(insets.bottom, 12),
+          },
         ]}
         edges={['top', 'left', 'right', 'bottom']}
       >

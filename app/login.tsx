@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fuentes, Tema } from '../constants/tema';
 import { Cargando } from '../src/components/Cargando';
@@ -21,7 +22,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!usuario.trim() || !contrasena.trim()) {
-      Alert.alert('Atención', 'Por favor ingrese su usuario y contraseña.');
+      alerta('Atención', 'Por favor ingrese su usuario y contraseña.');
       return;
     }
 
@@ -33,7 +34,7 @@ export default function LoginScreen() {
       });
     } catch (error: any) {
       setProcesando(false);
-      Alert.alert('Error de Autenticación', error?.message || 'No se pudo iniciar sesión.');
+      alerta('Error de Autenticación', error?.message || 'No se pudo iniciar sesión.');
     }
   };
 

@@ -3,7 +3,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/context/ThemeContext';
 import { useInformes } from '../../src/hooks/useInformes';
@@ -40,7 +40,7 @@ export default function InformesScreen() {
       await descargarInforme(informeId);
     } catch (error) {
       console.error('[Historial] Error al descargar:', error);
-      Alert.alert('Error', 'No se pudo generar el PDF.');
+      alerta('Error', 'No se pudo generar el PDF.');
     }
   };
 

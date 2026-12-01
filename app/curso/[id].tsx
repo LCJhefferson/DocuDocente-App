@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ModalSubirEvidencia } from '../../src/components/modals/ModalSubirEvidencia';
 import { useAuth } from '../../src/context/AuthContext';
@@ -55,7 +55,7 @@ export default function EvidenciasCursoScreen() {
       const resultado = await evidenciaService.obtenerPorCursoYUnidad(id, unidadSeleccionada);
       setEvidencias(resultado);
     } catch (error) {
-      Alert.alert('Error', 'No se pudieron cargar las evidencias de la base de datos.');
+      alerta('Error', 'No se pudieron cargar las evidencias de la base de datos.');
     } finally {
       setCargando(false);
     }
@@ -72,7 +72,7 @@ export default function EvidenciasCursoScreen() {
     archivo: { uri: string; name: string } | null;
   }) => {
     if (!id) {
-      Alert.alert('Error', 'No se encontró el ID del curso.');
+      alerta('Error', 'No se encontró el ID del curso.');
       return;
     }
 
@@ -88,15 +88,15 @@ export default function EvidenciasCursoScreen() {
         rutaArchivoLocal: datos.archivo?.uri,
       });
 
-      Alert.alert('Éxito', 'Evidencia guardada correctamente.');
+      alerta('Éxito', 'Evidencia guardada correctamente.');
       cargarEvidenciasBD();
     } catch (error) {
-      Alert.alert('Error', 'Ocurrió un problema al guardar la evidencia.');
+      alerta('Error', 'Ocurrió un problema al guardar la evidencia.');
     }
   };
 
   const eliminarEvidencia = (evidenciaId: string) => {
-    Alert.alert('Eliminar Evidencia', '¿Estás seguro de que deseas eliminar esta evidencia?', [
+    alerta('Eliminar Evidencia', '¿Estás seguro de que deseas eliminar esta evidencia?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -106,7 +106,7 @@ export default function EvidenciasCursoScreen() {
             await evidenciaService.eliminarEvidencia(evidenciaId, perfilDocente?.id);
             cargarEvidenciasBD();
           } catch (error) {
-            Alert.alert('Error', 'No se pudo eliminar la evidencia.');
+            alerta('Error', 'No se pudo eliminar la evidencia.');
           }
         },
       },

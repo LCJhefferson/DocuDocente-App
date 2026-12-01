@@ -4,7 +4,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as XLSX from 'xlsx';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -159,7 +159,7 @@ export default function NotasEstadisticasScreen() {
       }
 
       if (countAprob + countDesap === 0) {
-        Alert.alert('Aviso', 'No se encontraron notas válidas (0-20) en el archivo.');
+        alerta('Aviso', 'No se encontraron notas válidas (0-20) en el archivo.');
         return;
       }
 
@@ -168,20 +168,20 @@ export default function NotasEstadisticasScreen() {
       setArchivoProcesado(true);
       setTipoGrafico(null);
 
-      Alert.alert(
+      alerta(
         'Archivo procesado con éxito',
         `Evaluados: ${countAprob + countDesap}\nAprobados: ${countAprob}\nDesaprobados: ${countDesap}`
       );
     } catch (error: any) {
       console.error('Error al procesar archivo:', error);
-      Alert.alert('Error', `Detalle: ${error?.message || 'No se pudo leer el archivo'}`);
+      alerta('Error', `Detalle: ${error?.message || 'No se pudo leer el archivo'}`);
     }
   };
 
   // 2. GUARDAR EN LA BASE DE DATOS SQLITE
   const handleGuardar = async () => {
     if (totalAlumnos === 0) {
-      Alert.alert('Atención', 'No hay datos de alumnos para guardar. Sube un archivo o ingresa los números manualmente.');
+      alerta('Atención', 'No hay datos de alumnos para guardar. Sube un archivo o ingresa los números manualmente.');
       return;
     }
 
@@ -196,20 +196,20 @@ export default function NotasEstadisticasScreen() {
         tipoGrafico: tipoGrafico || 'pastel',
       });
 
-      Alert.alert(
+      alerta(
         'Guardado en Base de Datos',
         `Estadísticas guardadas exitosamente en SQLite:\nCurso: ${nombre || 'Curso'}\n${unidad || 'Unidad 1'}\nEvaluados: ${totalAlumnos} (Aprobados: ${aprobados}, Desaprobados: ${desaprobados})`,
         [{ text: 'Aceptar', onPress: () => router.back() }]
       );
     } catch (error: any) {
       console.error('Error al guardar estadísticas:', error);
-      Alert.alert('Error', 'No se pudo guardar la información en la base de datos SQLite.');
+      alerta('Error', 'No se pudo guardar la información en la base de datos SQLite.');
     }
   };
 
   // 3. LIMPIAR Y RESTABLECER DATOS
   const handleLimpiarDatos = () => {
-    Alert.alert(
+    alerta(
       'Limpiar estadísticas',
       '¿Deseas restablecer los datos de esta unidad para subir un nuevo archivo?',
       [
@@ -227,9 +227,9 @@ export default function NotasEstadisticasScreen() {
               setNombreArchivo('');
               setArchivoProcesado(false);
               setTipoGrafico(null);
-              Alert.alert('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
+              alerta('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
             } catch (err) {
-              Alert.alert('Error', 'No se pudieron restablecer los datos.');
+              alerta('Error', 'No se pudieron restablecer los datos.');
             }
           },
         },

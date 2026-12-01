@@ -2,8 +2,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { useInformes } from '../../src/hooks/useInformes';
 import { InformeCompleto } from '../../src/models/Informe';
@@ -20,6 +21,7 @@ const contar = (cantidad: number, singular: string, plural: string) => `${cantid
 export default function VistaPreviaInformeScreen() {
   const tema = useTema();
   const styles = useEstilos(crear_styles);
+  const { bottom } = useSafeAreaInsets(); // botones del celular: el pie va encima de ellos
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfilDocente } = useAuth();
@@ -39,12 +41,12 @@ export default function VistaPreviaInformeScreen() {
       await accion(id);
     } catch (error) {
       console.error('[VistaPrevia] Error con el PDF:', error);
-      Alert.alert('Error', 'No se pudo generar el PDF.');
+      alerta('Error', 'No se pudo generar el PDF.');
     }
   };
 
   const manejarEliminar = () => {
-    Alert.alert('Eliminar informe', '¿Seguro que deseas eliminar este informe?', [
+    alerta('Eliminar informe', '¿Seguro que deseas eliminar este informe?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -91,7 +93,7 @@ export default function VistaPreviaInformeScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.contenido}>
+      <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: 110 + bottom }]}>
         {/* TARJETA DE ESTADO */}
         <View style={styles.tarjetaEstado}>
           <View style={styles.filaEstado}>
@@ -152,7 +154,7 @@ export default function VistaPreviaInformeScreen() {
       </ScrollView>
 
             {/* BOTONES */}
-      <View style={styles.pie}>
+      <View style={[styles.pie, { paddingBottom: 20 + bottom }]}>
         <TouchableOpacity style={[styles.botonDescargar, generandoPdf && styles.deshabilitado]} onPress={() => ejecutar(descargarInforme)} disabled={generandoPdf}>
           {generandoPdf ? (
             <ActivityIndicator color={tema.botonTexto} />

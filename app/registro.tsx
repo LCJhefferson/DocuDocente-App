@@ -2,7 +2,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fuentes, inclinacionTitulo, Tema } from '../constants/tema';
 import { RequisitosContrasena } from '../src/components/cuenta/RequisitosContrasena';
@@ -38,7 +39,7 @@ export default function RegistroScreen() {
   const manejarAvanzarPaso1 = () => {
     const problema = validarNombre(nombreCompleto);
     if (problema) {
-      Alert.alert('Revisa tus datos', problema);
+      alerta('Revisa tus datos', problema);
       return;
     }
     setPaso(2);
@@ -53,25 +54,25 @@ export default function RegistroScreen() {
     if (enCurso.current) return;
 
     if (!correoElectronico.trim() || !contrasena.trim() || !confirmarContrasena.trim()) {
-      Alert.alert('Atención', 'Por favor completa todos los campos obligatorios.');
+      alerta('Atención', 'Por favor completa todos los campos obligatorios.');
       return;
     }
 
     // Validación estricta de correo institucional para docentes (.edu.pe y alfanumérico)
     const errorCorreo = validarCorreoDocente(correoElectronico);
     if (errorCorreo) {
-      Alert.alert('Correo no permitido', errorCorreo);
+      alerta('Correo no permitido', errorCorreo);
       return;
     }
 
     const problemaContrasena = validarContrasena(contrasena);
     if (problemaContrasena) {
-      Alert.alert('Contraseña débil', problemaContrasena);
+      alerta('Contraseña débil', problemaContrasena);
       return;
     }
 
     if (contrasena !== confirmarContrasena) {
-      Alert.alert('Error', 'Las contraseñas no coinciden. Por favor verifica.');
+      alerta('Error', 'Las contraseñas no coinciden. Por favor verifica.');
       return;
     }
 
@@ -87,7 +88,7 @@ export default function RegistroScreen() {
 
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert('Error de Registro', error.message || 'No se pudo crear la cuenta.');
+      alerta('Error de Registro', error.message || 'No se pudo crear la cuenta.');
     } finally {
       enCurso.current = false;
       setCargando(false);

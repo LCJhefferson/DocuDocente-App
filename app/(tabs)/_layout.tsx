@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fuentes } from '../../constants/tema';
 import { useTheme } from '../../src/context/ThemeContext';
 
@@ -16,6 +17,9 @@ const PESTANAS: { name: string; title: string; icono: NombreIcono }[] = [
 
 export default function TabLayout() {
   const { tema } = useTheme();
+  // Alto de la barra del sistema: ~48 con botones, ~16 con gestos, 0 si no hay.
+  // Se suma a la barra para que los botones del celular no tapen las pestañas.
+  const { bottom } = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -24,7 +28,10 @@ export default function TabLayout() {
         // Blanco y negro; el azul solo marca la pestaña activa (icono y punto)
         tabBarActiveTintColor: tema.texto,
         tabBarInactiveTintColor: tema.textoSecundario,
-        tabBarStyle: [styles.tabBar, { backgroundColor: tema.superficie, borderTopColor: tema.borde }],
+        tabBarStyle: [
+          styles.tabBar,
+          { height: ALTO_BARRA + bottom, paddingBottom: bottom + 6, backgroundColor: tema.superficie, borderTopColor: tema.borde },
+        ],
         tabBarLabelStyle: styles.tabBarLabel,
       }}
     >
@@ -47,11 +54,11 @@ export default function TabLayout() {
   );
 }
 
+const ALTO_BARRA = 60;
+
 const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    height: Platform.OS === 'ios' ? 84 : 66,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
     paddingTop: 8,
     elevation: 0,
     shadowOpacity: 0,

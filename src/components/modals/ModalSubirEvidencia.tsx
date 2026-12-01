@@ -3,7 +3,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../ui/Alerta';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { comprimirImagen } from '../../utils/imagenes';
@@ -67,7 +67,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   const capturarFoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Se requiere acceso a la cámara.');
+      alerta('Permiso denegado', 'Se requiere acceso a la cámara.');
       return;
     }
 
@@ -90,7 +90,7 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
   const seleccionarGaleria = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Se requiere acceso a la galería.');
+      alerta('Permiso denegado', 'Se requiere acceso a la galería.');
       return;
     }
 
@@ -127,13 +127,13 @@ export const ModalSubirEvidencia: React.FC<ModalSubirEvidenciaProps> = ({
         });
       }
     } catch (error) {
-      Alert.alert('Error', 'No se pudo seleccionar el archivo.');
+      alerta('Error', 'No se pudo seleccionar el archivo.');
     }
   };
 
   const handleGuardar = () => {
     if (!nombreActividad.trim()) {
-      Alert.alert('Campo obligatorio', 'Por favor ingrese el nombre de la actividad.');
+      alerta('Campo obligatorio', 'Por favor ingrese el nombre de la actividad.');
       return;
     }
 

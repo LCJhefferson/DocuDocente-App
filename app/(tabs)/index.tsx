@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CursoCard } from '../../src/components/cursos/CursoCard';
@@ -67,7 +68,7 @@ export default function CursosScreen() {
       });
       cargarCursos();
     } catch (error) {
-      Alert.alert('Error', 'No se pudo crear el curso en la base de datos.');
+      alerta('Error', 'No se pudo crear el curso en la base de datos.');
     }
   };
 
@@ -89,12 +90,12 @@ export default function CursosScreen() {
       setCursoSeleccionado(null);
       cargarCursos();
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'No se pudo eliminar el curso.');
+      alerta('Error', error.message || 'No se pudo eliminar el curso.');
     }
   };
 
   const confirmarEliminarDirecto = (curso: Curso) => {
-    Alert.alert(
+    alerta(
       '¿Eliminar curso?',
       `Esta acción eliminará el curso "${curso.nombre}" permanentemente y no se podrá deshacer.`,
       [
@@ -132,7 +133,7 @@ export default function CursosScreen() {
   };
 
   return (
-    <SafeAreaView style={estilos.contenedorPadre} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={estilos.contenedorPadre} edges={['top', 'left', 'right']}>
       <View style={estilos.encabezado}>
         <TouchableOpacity style={estilos.botonIconoHeader} onPress={() => setModalMenuVisible(true)}>
           <Ionicons name="menu" size={26} color={tema.texto} />

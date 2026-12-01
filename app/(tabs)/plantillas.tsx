@@ -2,18 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ResultadoAnalisis } from '../../src/components/plantillas/ResultadoAnalisis';
-import { useTheme } from '../../src/context/ThemeContext';
-import {
-  CATALOGO,
-  TipoCatalogo,
-  VarianteCabecera,
-  definicionDelCatalogo,
-  nombreDelCatalogo,
-  titulosNumerados,
-} from '../../src/data/catalogoPlantillas';
+import { TipoCatalogo, definicionDelCatalogo, titulosNumerados } from '../../src/data/catalogoPlantillas';
 import { DefinicionPlantilla, NormaFormato, Plantilla } from '../../src/models/Plantilla';
 import { importarWordService } from '../../src/services/importarWordService';
 import { plantillaService } from '../../src/services/plantillaService';
@@ -21,13 +14,18 @@ import { AnalisisDocx } from '../../src/utils/analizarDocx';
 import { esLogoIncluido, fuenteLogo, guardarLogoPermanente } from '../../src/utils/logos';
 import { definicionDesdeEncabezado } from '../../src/utils/plantillaBase';
 
-import { fuentes, Tema } from '../../constants/tema';
+import { fuentes, radios, Tema } from '../../constants/tema';
 import { useEstilos, useTema } from '../../src/hooks/useTema';
+
+// Una sola plantilla oficial (logos UNTRM + FISME); solo cambia el tipo de informe
+const TIPOS_OFICIAL: { tipo: TipoCatalogo; nombre: string }[] = [
+  { tipo: 'unidad', nombre: 'De unidad' },
+  { tipo: 'fin_ciclo', nombre: 'Final' },
+];
 
 export default function PlantillasScreen() {
   const tema = useTema();
   const styles = useEstilos(crear_styles);
-  const { isDarkMode } = useTheme();
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -48,8 +46,8 @@ export default function PlantillasScreen() {
   const [nombreWord, setNombreWord] = useState('');
   const [importando, setImportando] = useState(false);
 
-  // Cabecera elegida en cada plantilla del catálogo
-  const [variantes, setVariantes] = useState<Record<TipoCatalogo, VarianteCabecera>>({ unidad: 'B', fin_ciclo: 'B' });
+  const [tipoOficial, setTipoOficial] = useState<TipoCatalogo>('unidad');
+  const usaPropia = plantillas.some((p) => p.esPredeterminada);
 
   const cargarPlantillas = useCallback(async () => {
     try {
@@ -80,7 +78,7 @@ export default function PlantillasScreen() {
 
   const guardarNuevaPlantilla = async () => {
     if (!nombreInstitucion || !nombreFacultad || !tituloAnoEncabezado) {
-      Alert.alert('Error', 'Completa los campos de texto obligatorios.');
+      alerta('Error', 'Completa los campos de texto obligatorios.');
       return;
     }
 
@@ -101,10 +99,10 @@ export default function PlantillasScreen() {
 
       setNombreInstitucion(''); setNombreFacultad(''); setTituloAnoEncabezado(''); setLogoUri(''); setFormatoSeleccionado('Oficio');
       setMostrarFormulario(false);
-      Alert.alert('Éxito', 'Plantilla guardada y asignada como predeterminada.');
+      alerta('Éxito', 'Plantilla guardada y asignada como predeterminada.');
     } catch (error) {
       console.error('[Plantillas] Error al guardar:', error);
-      Alert.alert('Error', 'No se pudo guardar la plantilla.');
+      alerta('Error', 'No se pudo guardar la plantilla.');
     }
   };
 
@@ -114,7 +112,7 @@ export default function PlantillasScreen() {
   };
 
   const eliminarPlantilla = (item: Plantilla) => {
-    Alert.alert('Eliminar plantilla', `¿Eliminar "${item.nombre}"?`, [
+    alerta('Eliminar plantilla', `¿Eliminar "${item.nombre}"?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -127,25 +125,19 @@ export default function PlantillasScreen() {
     ]);
   };
 
-  const plantillaDelCatalogo = (tipo: TipoCatalogo): Plantilla => ({
+  const plantillaOficial = (tipo: TipoCatalogo): Plantilla => ({
     id: `catalogo-${tipo}`,
-    nombre: nombreDelCatalogo(tipo, variantes[tipo]),
+    nombre: 'Plantilla oficial UNTRM · FISME',
     tipo,
-    definicion: definicionDelCatalogo(tipo, variantes[tipo]),
+    definicion: definicionDelCatalogo(tipo, 'B'),
     esPredeterminada: false,
     creadoEn: '',
   });
 
-  const usarDelCatalogo = async (tipo: TipoCatalogo) => {
-    const { nombre, definicion } = plantillaDelCatalogo(tipo);
-    try {
-      await plantillaService.guardar({ nombre, tipo, definicion, esPredeterminada: true });
-      await cargarPlantillas();
-      Alert.alert('Plantilla lista', `"${nombre}" quedó como tu plantilla predeterminada.`);
-    } catch (error) {
-      console.error('[Plantillas] Error al usar del catálogo:', error);
-      Alert.alert('Error', 'No se pudo guardar la plantilla.');
-    }
+  // Ninguna propia queda como predeterminada: Nuevo informe vuelve a usar la oficial
+  const volverAOficial = async () => {
+    await plantillaService.marcarPredeterminada('oficial');
+    await cargarPlantillas();
   };
 
   const subirWord = async () => {
@@ -158,7 +150,7 @@ export default function PlantillasScreen() {
       }
     } catch (error: any) {
       console.error('[Plantillas] Error al analizar Word:', error);
-      Alert.alert('No se pudo analizar', error?.message || 'Revisa que el archivo sea un Word (.docx).');
+      alerta('No se pudo analizar', error?.message || 'Revisa que el archivo sea un Word (.docx).');
     } finally {
       setImportando(false);
     }
@@ -169,10 +161,10 @@ export default function PlantillasScreen() {
       await plantillaService.guardar({ nombre, tipo: 'importada', definicion, esPredeterminada: true });
       setAnalisisWord(null);
       await cargarPlantillas();
-      Alert.alert('Plantilla guardada', `"${nombre}" quedó como tu plantilla predeterminada.`);
+      alerta('Plantilla guardada', `"${nombre}" quedó como tu plantilla predeterminada.`);
     } catch (error) {
       console.error('[Plantillas] Error al guardar importada:', error);
-      Alert.alert('Error', 'No se pudo guardar la plantilla.');
+      alerta('Error', 'No se pudo guardar la plantilla.');
     }
   };
 
@@ -182,11 +174,7 @@ export default function PlantillasScreen() {
   };
 
   const renderItem = ({ item }: { item: Plantilla }) => (
-    <View style={[
-      styles.cardList,
-      { backgroundColor: tema.superficie, borderLeftColor: item.esPredeterminada ? tema.acento : tema.borde },
-      item.esPredeterminada && { backgroundColor: tema.fondo }
-    ]}>
+    <View style={[styles.cardList, item.esPredeterminada && { borderColor: tema.acento }]}>
       <View style={styles.cardInfo}>
         <Text style={[styles.cardTitle, { color: tema.texto }]}>{item.nombre}</Text>
         <Text style={[styles.cardSubtitle, { color: tema.texto }]}>
@@ -233,94 +221,79 @@ export default function PlantillasScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: tema.fondo }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: tema.fondo }]} edges={['top', 'left', 'right']}>
       <View style={[styles.header, { backgroundColor: tema.fondo }]}>
         <Text style={[styles.title, { color: tema.texto }]}>Plantillas</Text>
         <Text style={[styles.subtitle, { color: tema.textoSecundario }]}>
-          Define los datos del encabezado y el formato que leerá el PDF.
+          Tus informes salen con este encabezado. No tienes que configurar nada.
         </Text>
       </View>
 
       {!mostrarFormulario ? (
         <View style={styles.listContainer}>
-          <TouchableOpacity 
-            style={[styles.btnPrimary, { backgroundColor: tema.botonFondo }]} 
-            onPress={() => setMostrarFormulario(true)}
-          >
-            <Text style={styles.btnPrimaryText}>+ Crear Nueva Plantilla</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[
-              styles.btnWord, 
-              { backgroundColor: tema.superficie, borderColor: tema.borde },
-              importando && { opacity: 0.6 }
-            ]} 
-            onPress={subirWord} 
-            disabled={importando}
-          >
-            <Ionicons name="document-text-outline" size={18} color={tema.acento} />
-            <Text style={[styles.btnWordText, { color: tema.acento }]}>
-              {importando ? 'Analizando documento…' : 'Subir plantilla en Word'}
-            </Text>
-          </TouchableOpacity>
-          <FlatList 
-            data={plantillas} 
-            keyExtractor={(item) => item.id} 
-            renderItem={renderItem} 
+          <FlatList
+            data={plantillas}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
             ListHeaderComponent={
               <View>
-                <Text style={[styles.seccionTitulo, { color: tema.textoSecundario }]}>Catálogo</Text>
-                {CATALOGO.map((c) => (
-                  <View key={c.tipo} style={[styles.cardCatalogo, { backgroundColor: tema.superficie }]}>
-                    <Text style={[styles.cardTitle, { color: tema.texto }]}>{c.nombre}</Text>
-                    <Text style={[styles.cardSubtitle, { color: tema.texto }]}>{c.descripcion}</Text>
-                    <View style={styles.formatRow}>
-                      {(['A', 'B'] as VarianteCabecera[]).map((v) => (
-                        <TouchableOpacity
-                          key={v}
-                          style={[
-                            styles.formatBtn, 
-                            { backgroundColor: tema.fondo, borderColor: tema.borde },
-                            variantes[c.tipo] === v && [styles.formatBtnActive, { backgroundColor: tema.fondo, borderColor: tema.borde }]
-                          ]}
-                          onPress={() => setVariantes((actual) => ({ ...actual, [c.tipo]: v }))}
-                        >
-                          <Text style={[
-                            styles.formatBtnText, 
-                            { color: tema.textoSecundario },
-                            variantes[c.tipo] === v && [styles.formatBtnTextActive, { color: tema.acento }]
-                          ]}>
-                            {v === 'A' ? 'Sin logo FISME' : 'Con logo FISME'}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                    <View style={[styles.actionButtonsRow, { marginTop: 10, justifyContent: 'flex-end' }]}>
-                      <TouchableOpacity 
-                        style={[styles.btnVer, { backgroundColor: tema.fondo }]} 
-                        onPress={() => abrirPrevisualizacion(plantillaDelCatalogo(c.tipo))}
-                      >
-                        <Text style={[styles.btnVerText, { color: tema.texto }]}>Ver</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity 
-                        style={[styles.btnActionList, { backgroundColor: tema.botonFondo }]} 
-                        onPress={() => usarDelCatalogo(c.tipo)}
-                      >
-                        <Text style={styles.btnActionListText}>Usar</Text>
-                      </TouchableOpacity>
-                    </View>
+                {/* PLANTILLA OFICIAL: una sola, ya con los dos logos */}
+                <View style={styles.oficial}>
+                  <View style={styles.papelLogos}>
+                    <Image source={fuenteLogo('untrm')} style={styles.logoUntrm} resizeMode="contain" />
+                    <Image source={fuenteLogo('fisme')} style={styles.logoFisme} resizeMode="contain" />
                   </View>
-                ))}
-                <Text style={[styles.seccionTitulo, { color: tema.textoSecundario }]}>Mis plantillas</Text>
+                  <Text style={styles.oficialTitulo}>Plantilla oficial UNTRM · FISME</Text>
+                  <Text style={styles.oficialEstado}>
+                    {usaPropia ? 'Ahora usas una plantilla tuya' : '✓ Lista para usar en tus informes'}
+                  </Text>
+
+                  <View style={styles.segmento}>
+                    {TIPOS_OFICIAL.map((t) => (
+                      <TouchableOpacity
+                        key={t.tipo}
+                        style={[styles.segmentoOpcion, tipoOficial === t.tipo && styles.segmentoActivo]}
+                        onPress={() => setTipoOficial(t.tipo)}
+                      >
+                        <Text style={[styles.segmentoTexto, tipoOficial === t.tipo && styles.segmentoTextoActivo]}>
+                          Informe {t.nombre.toLowerCase()}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <View style={styles.filaBotones}>
+                    <TouchableOpacity style={styles.botonPildora} onPress={() => abrirPrevisualizacion(plantillaOficial(tipoOficial))}>
+                      <Ionicons name="eye-outline" size={16} color={tema.texto} />
+                      <Text style={styles.textoPildora}>Ver ejemplo</Text>
+                    </TouchableOpacity>
+                    {usaPropia && (
+                      <TouchableOpacity style={[styles.botonPildora, styles.botonPildoraNegra]} onPress={volverAOficial}>
+                        <Text style={[styles.textoPildora, { color: tema.botonTexto }]}>Usar esta</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+
+                {/* OTRO FORMATO: secundario, para quien no es de la FISME */}
+                <Text style={[styles.seccionTitulo, { color: tema.textoSecundario }]}>¿Tu facultad usa otro formato?</Text>
+                <View style={styles.filaBotones}>
+                  <TouchableOpacity style={styles.botonPildora} onPress={() => setMostrarFormulario(true)}>
+                    <Ionicons name="add" size={16} color={tema.texto} />
+                    <Text style={styles.textoPildora}>Crear la mía</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.botonPildora, importando && { opacity: 0.5 }]} onPress={subirWord} disabled={importando}>
+                    <Ionicons name="document-text-outline" size={16} color={tema.texto} />
+                    <Text style={styles.textoPildora}>{importando ? 'Analizando…' : 'Subir un Word'}</Text>
+                  </TouchableOpacity>
+                </View>
+                {plantillas.length > 0 && (
+                  <Text style={[styles.seccionTitulo, { color: tema.textoSecundario, marginTop: 22 }]}>Mis plantillas</Text>
+                )}
               </View>
-            } 
-            ListEmptyComponent={
-              <Text style={[styles.subtitle, { color: tema.textoSecundario, textAlign: 'center', marginTop: 20 }]}>
-                Aún no hay plantillas. Crea la primera con el botón de arriba.
-              </Text>
-            } 
-            contentContainerStyle={{ paddingBottom: 20, marginTop: 15 }} 
-            showsVerticalScrollIndicator={false} 
+            }
+            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator={false}
           />
         </View>
       ) : (
@@ -508,7 +481,23 @@ const crear_styles = (t: Tema) => StyleSheet.create({
   seccionTitulo: { fontFamily: fuentes.textoFuerte, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 8, marginBottom: 8 },
   cardCatalogo: { padding: 16, borderRadius: 12, marginBottom: 12, elevation: 1, gap: 6 },
   seccionPreview: { fontFamily: 'serif', fontSize: 10, fontWeight: 'bold', color: t.texto, alignSelf: 'flex-start', marginBottom: 6 },
-  cardList: { padding: 16, borderRadius: 12, marginBottom: 12, elevation: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderLeftWidth: 4 },
+  cardList: { padding: 16, borderRadius: radios.tarjeta, marginBottom: 12, borderWidth: 1.5, borderColor: t.borde, backgroundColor: t.superficie, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  oficial: { backgroundColor: t.superficie, borderRadius: radios.tarjeta, borderWidth: 1, borderColor: t.borde, padding: 16, gap: 12, marginBottom: 24 },
+  // Los logos se ven sobre "papel" blanco en ambos temas, como en el informe
+  papelLogos: { backgroundColor: '#FFFFFF', borderRadius: radios.campo, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 80 },
+  logoUntrm: { width: 150, height: 48 },
+  logoFisme: { width: 52, height: 52 },
+  oficialTitulo: { fontFamily: fuentes.textoFuerte, fontSize: 17, color: t.texto },
+  oficialEstado: { fontFamily: fuentes.texto, fontSize: 13, color: t.textoSecundario, marginTop: -6 },
+  segmento: { flexDirection: 'row', backgroundColor: t.fondo, borderRadius: radios.boton, padding: 4 },
+  segmentoOpcion: { flex: 1, paddingVertical: 10, borderRadius: radios.boton, alignItems: 'center' },
+  segmentoActivo: { backgroundColor: t.botonFondo },
+  segmentoTexto: { fontFamily: fuentes.textoFuerte, fontSize: 13, color: t.textoSecundario },
+  segmentoTextoActivo: { color: t.botonTexto },
+  filaBotones: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  botonPildora: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 16, borderRadius: radios.boton, borderWidth: 1, borderColor: t.borde, backgroundColor: t.superficie },
+  botonPildoraNegra: { backgroundColor: t.botonFondo, borderColor: t.botonFondo },
+  textoPildora: { fontFamily: fuentes.textoFuerte, fontSize: 14, color: t.texto },
   cardInfo: { flex: 1, paddingRight: 10 },
   cardTitle: { fontFamily: fuentes.textoFuerte, fontSize: 13, marginBottom: 2 },
   cardSubtitle: { fontFamily: fuentes.texto, fontSize: 12, marginBottom: 2 },

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from './ui/Alerta';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -60,7 +60,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
   const guardarCambios = async () => {
     if (!cuentaId) return;
     if (!nombreCompleto.trim()) {
-      Alert.alert('Atención', 'El Nombre Completo es obligatorio.');
+      alerta('Atención', 'El Nombre Completo es obligatorio.');
       return;
     }
 
@@ -71,10 +71,10 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
         gradoAcademico: gradoAcademico.trim() || 'Mg.',
       });
       await recargarPerfil();
-      Alert.alert('Éxito', 'Perfil actualizado correctamente.');
+      alerta('Éxito', 'Perfil actualizado correctamente.');
       setVistaActual('menu');
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'No se pudieron guardar los cambios.');
+      alerta('Error', error.message || 'No se pudieron guardar los cambios.');
     } finally {
       setCargando(false);
     }
@@ -93,19 +93,19 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
         onSincronizacionCompletada();
       }
 
-      Alert.alert(
+      alerta(
         'Sincronización Completa',
         `Subidos a Supabase:\nCursos: ${res.cursosSubidos}\nEvidencias: ${res.evidenciasSubidas}\n\nDescargados a Local:\nCursos: ${res.cursosDescargados}\nEvidencias: ${res.evidenciasDescargadas}\n\nEliminaciones procesadas: ${res.eliminacionesProcesadas}`
       );
     } catch (error: any) {
-      Alert.alert('Error de Sincronización', error.message || 'No se pudo sincronizar con Supabase.');
+      alerta('Error de Sincronización', error.message || 'No se pudo sincronizar con Supabase.');
     } finally {
       setSincronizando(false);
     }
   };
 
   const manejarRestablecerBD = () => {
-    Alert.alert(
+    alerta(
       'Restablecer Base de Datos Local',
       'Esta acción eliminará las tablas locales de SQLite y las volverá a crear desde cero. ¿Deseas continuar?',
       [
@@ -120,10 +120,10 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
               if (onSincronizacionCompletada) {
                 onSincronizacionCompletada();
               }
-              Alert.alert('Base de Datos Restablecida', 'La base de datos local se ha reiniciado correctamente.');
+              alerta('Base de Datos Restablecida', 'La base de datos local se ha reiniciado correctamente.');
               onClose();
             } catch (error: any) {
-              Alert.alert('Error', 'No se pudo reiniciar la base de datos.');
+              alerta('Error', 'No se pudo reiniciar la base de datos.');
             }
           },
         },
@@ -132,7 +132,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
   };
 
   const manejarCerrarSesion = () => {
-    Alert.alert('Cerrar Sesión', '¿Está seguro de que desea salir de su cuenta?', [
+    alerta('Cerrar Sesión', '¿Está seguro de que desea salir de su cuenta?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Salir',
@@ -397,8 +397,8 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
                   <TouchableOpacity
                     onPress={() =>
                       programarRecordatorioRespaldo(10)
-                        .then(() => Alert.alert('Prueba programada', 'El recordatorio llegará en 10 segundos.'))
-                        .catch(() => Alert.alert('Sin permiso', 'Activa las notificaciones de la app en Ajustes.'))
+                        .then(() => alerta('Prueba programada', 'El recordatorio llegará en 10 segundos.'))
+                        .catch(() => alerta('Sin permiso', 'Activa las notificaciones de la app en Ajustes.'))
                     }
                     style={{ marginTop: 10 }}
                   >

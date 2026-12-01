@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MenuDocente } from '../../src/components/MenuDocente';
 import { ModalSubirEvidencia } from '../../src/components/modals/ModalSubirEvidencia';
@@ -74,7 +74,7 @@ export default function ExtracurricularesScreen() {
     archivo: { uri: string; name: string; type?: string } | null;
   }) => {
     if (!idDocenteActivo) {
-      Alert.alert('Error', 'No se encontró la sesión del docente activo.');
+      alerta('Error', 'No se encontró la sesión del docente activo.');
       return;
     }
 
@@ -93,12 +93,12 @@ export default function ExtracurricularesScreen() {
 
       cargarActividades();
     } catch (error) {
-      Alert.alert('Error', 'No se pudo guardar la actividad extracurricular.');
+      alerta('Error', 'No se pudo guardar la actividad extracurricular.');
     }
   };
 
   const manejarEliminar = (actividad: EvidenciaExtracurricular) => {
-    Alert.alert('Eliminar actividad', `¿Eliminar "${actividad.nombreActividad}"?`, [
+    alerta('Eliminar actividad', `¿Eliminar "${actividad.nombreActividad}"?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -108,7 +108,7 @@ export default function ExtracurricularesScreen() {
             await evidenciaService.eliminarEvidencia(actividad.id, perfilDocente?.id);
             cargarActividades();
           } catch (error) {
-            Alert.alert('Error', 'No se pudo eliminar la actividad.');
+            alerta('Error', 'No se pudo eliminar la actividad.');
           }
         },
       },

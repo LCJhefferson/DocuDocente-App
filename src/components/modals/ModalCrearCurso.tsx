@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  Alert,
   Modal,
   StyleSheet,
   Text,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { alerta } from '../ui/Alerta';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -43,7 +43,7 @@ export const ModalCrearCurso: React.FC<ModalCrearCursoProps> = ({
 
   const handleGuardar = () => {
     if (!nombre.trim() || !codigo.trim() || !ciclo.trim() || !semestre.trim()) {
-      Alert.alert('Campos incompletos', 'Por favor, completa todos los campos para crear el curso.');
+      alerta('Campos incompletos', 'Por favor, completa todos los campos para crear el curso.');
       return;
     }
 

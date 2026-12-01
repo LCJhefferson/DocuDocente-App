@@ -2,7 +2,8 @@ import { RequisitosContrasena } from '../src/components/cuenta/RequisitosContras
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { alerta } from '../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fuentes, inclinacionTitulo, radios, Tema } from '../constants/tema';
 import { BotonPrincipal } from '../src/components/ui/BotonPrincipal';
@@ -66,7 +67,7 @@ export default function RecuperarScreen() {
     try {
       await accion();
     } catch (error: any) {
-      Alert.alert('No se pudo completar', error?.message || 'Inténtalo de nuevo.');
+      alerta('No se pudo completar', error?.message || 'Inténtalo de nuevo.');
     } finally {
       enCurso.current = false;
       setProcesando(false);
@@ -79,7 +80,7 @@ export default function RecuperarScreen() {
       revision.current += 1;
       setCodigo(''); setVerificadoHasta(null); setErrorCodigo(''); setVerificando(false);
       setPaso('codigo');
-      Alert.alert('Código enviado', `Revisa tu bandeja de entrada (y spam) en ${correo.trim()}.`);
+      alerta('Código enviado', `Revisa tu bandeja de entrada (y spam) en ${correo.trim()}.`);
     });
 
   const cambiarContrasena = () =>
@@ -91,7 +92,7 @@ export default function RecuperarScreen() {
       if (problema) throw new Error(problema);
       if (nueva !== confirmar) throw new Error('Las contraseñas no coinciden.');
       await AuthService.restablecerContrasena(correo, codigo, nueva);
-      Alert.alert('Contraseña actualizada', 'Ya puedes iniciar sesión con tu nueva contraseña.', [
+      alerta('Contraseña actualizada', 'Ya puedes iniciar sesión con tu nueva contraseña.', [
         { text: 'Ir al inicio de sesión', onPress: () => router.replace('/login') },
       ]);
     });

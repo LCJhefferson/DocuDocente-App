@@ -91,6 +91,7 @@ export type ContenidoInforme = {
   textos?: Partial<Record<TipoSeccion, string>>; // reemplaza el texto de una sección
   metodologias?: Record<string, string>; // por id de curso, una línea por punto
   documentacion?: string[];
+  firma?: string; // imagen de la firma digital del docente (file://), va encima de su nombre
 };
 
 /** Copia que guarda cada informe: no cambia aunque luego se edite la plantilla o las notas */

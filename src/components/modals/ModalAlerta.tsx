@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { fuentes, Tema } from '../../../constants/tema';
+import { fuentes, radios, Tema } from '../../../constants/tema';
 import { useEstilos, useTema } from '../../../src/hooks/useTema';
 
 export type TipoAlerta = 'exito' | 'error' | 'advertencia' | 'confirmacion';
@@ -125,7 +125,7 @@ export const ModalAlerta: React.FC<ModalAlertaProps> = ({
 const crear_styles = (t: Tema) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -179,7 +179,7 @@ const crear_styles = (t: Tema) => StyleSheet.create({
   boton: {
     width: '100%',
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: radios.boton,
     alignItems: 'center',
     justifyContent: 'center',
   },

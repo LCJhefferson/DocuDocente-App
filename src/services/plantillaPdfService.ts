@@ -154,9 +154,10 @@ const htmlActividadesPorCurso = (datos: DatosInforme, contenido: ContenidoInform
     })
     .join('');
 
-const htmlFirma = (contenido: ContenidoInforme) => {
+const htmlFirma = async (contenido: ContenidoInforme) => {
   const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
-  return `<div class="firma">____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
+  const imagen = await imagenEnBase64(contenido.firma ?? null);
+  return `<div class="firma${imagen ? ' con-imagen' : ''}">${imagen ? `<img class="firma-img" src="${imagen}"/><br/>` : ''}____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
     .map((c) => `<br/>${escapar(c)}`)
     .join('')}</div>`;
 };
@@ -201,7 +202,7 @@ const dibujarSeccion = async (s: SeccionExpandida, datos: DatosInforme, contenid
     case 'documentacion':
       return conIntro(listaNumeros(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO));
     case 'cierre':
-      return `<div class="cierre">${parrafos(texto())}</div>${htmlFirma(contenido)}`;
+      return `<div class="cierre">${parrafos(texto())}</div>${await htmlFirma(contenido)}`;
   }
 };
 
@@ -268,6 +269,8 @@ export const construirHtmlDesdePlantilla = async (
   .alerta { border: 1px solid #000; padding: 6px 10px; }
   .pendiente { color: #777; font-style: italic; }
   .firma { margin-top: 60px; text-align: center; }
+  .firma.con-imagen { margin-top: 16px; }
+  .firma-img { height: 70px; max-width: 220px; object-fit: contain; margin-bottom: -10px; }
   .cierre { margin-top: 18px; }
   section { page-break-inside: auto; }
 </style>

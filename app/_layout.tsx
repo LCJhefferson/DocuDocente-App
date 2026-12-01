@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { AlertaHost } from '../src/components/ui/Alerta';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { initDatabase } from '../src/database/client';
@@ -99,6 +100,7 @@ function RootLayoutNav() {
         <Stack.Screen name="informe/nuevo" />
         <Stack.Screen name="+not-found" />
       </Stack>
+      <AlertaHost />
     </NavigationThemeProvider>
   );
 }

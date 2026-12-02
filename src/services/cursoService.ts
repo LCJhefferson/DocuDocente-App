@@ -172,6 +172,8 @@ export const cursoService = {
       await db.delete(cursos).where(eq(cursos.id, cursoId));
 
       // 5. Intentar eliminar en Supabase Cloud
+      // Sin await: la pantalla se refresca apenas se borra en el celular; la nube se limpia por detrás.
+      void (async () => {
       try {
         // Borrar imágenes de Supabase Storage en lote
         if (pathsStorageABorrar.length > 0) {
@@ -212,6 +214,7 @@ export const cursoService = {
           });
         }
       }
+      })();
     } catch (error) {
       console.error('[cursoService.eliminarCurso Error]:', error);
       throw error;

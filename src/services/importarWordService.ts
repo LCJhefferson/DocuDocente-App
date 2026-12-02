@@ -13,18 +13,17 @@ const guardarImagen = (img: ImagenExtraida): string => {
 export const importarWordService = {
   /** Abre el selector de archivos; null si el docente cancela */
   async elegirYAnalizar(): Promise<{ nombre: string; analisis: AnalisisDocx } | null> {
-    const res = await DocumentPicker.getDocumentAsync({
-      type: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream'],
-      copyToCacheDirectory: true,
-    });
+    // '*/*': WhatsApp, Drive o "Recientes" a veces entregan el Word sin extensión o con otro tipo;
+    // se valida por el contenido (un .docx es un zip con word/document.xml), no por el nombre.
+    const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.length) return null;
 
     const archivo = res.assets[0];
-    if (!/\.docx$/i.test(archivo.name)) {
-      throw new Error('Elige un archivo de Word (.docx). Los .doc antiguos y los PDF todavía no se pueden analizar.');
-    }
-
-    const zip = await JSZip.loadAsync(await new File(archivo.uri).base64(), { base64: true });
+    const noEsWord = new Error('Elige un archivo de Word (.docx). Los .doc antiguos y los PDF todavía no se pueden analizar.');
+    const zip = await JSZip.loadAsync(await new File(archivo.uri).base64(), { base64: true }).catch(() => {
+      throw noEsWord;
+    });
+    if (!zip.file('word/document.xml')) throw noEsWord;
     const analisis = await analizarDocx({
       texto: async (ruta) => (await zip.file(ruta)?.async('string')) ?? null,
       base64: async (ruta) => (await zip.file(ruta)?.async('base64')) ?? null,
@@ -35,6 +34,6 @@ export const importarWordService = {
     if (izquierda) analisis.definicion.cabecera.logoIzquierdo = guardarImagen(izquierda);
     if (derecha) analisis.definicion.cabecera.logoDerecho = guardarImagen(derecha);
 
-    return { nombre: archivo.name.replace(/\.docx$/i, ''), analisis };
+    return { nombre: archivo.name.replace(/\.docx$/i, '') || 'Mi plantilla', analisis };
   },
 };

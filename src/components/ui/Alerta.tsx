@@ -11,9 +11,9 @@ let mostrar: ((p: Pedido) => void) | null = null;
 
 const tipoDe = (titulo: string, botones: Boton[]): TipoAlerta => {
   if (botones.some((b) => b.style === 'destructive')) return 'error';
+  if (/éxito|exito|guardad|list[oa]|actualizad|complet|procesad/i.test(titulo)) return 'exito';
   if (botones.length > 1) return 'confirmacion';
   if (/error|no se pudo|fall/i.test(titulo)) return 'error';
-  if (/éxito|exito|guardad|list[oa]|actualizad|complet|procesad/i.test(titulo)) return 'exito';
   return 'advertencia';
 };
 

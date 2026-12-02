@@ -1,4 +1,4 @@
-import { and, count, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, isNotNull, isNull } from 'drizzle-orm';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { NOMBRE_APP } from '../../constants/tema';
@@ -49,22 +49,23 @@ export const prepararNotificaciones = async (): Promise<boolean> => {
 };
 
 /** Cuántas cosas faltan subir: fotos sin copia en la nube + eliminaciones sin procesar. */
-const contarPendientes = async (idsDocente: string[]) => {
+// ponytail: cuenta todo lo del celular (un docente por teléfono); filtrar por docente si comparten equipo
+const contarPendientes = async () => {
   const [fotos] = await db
     .select({ n: count() })
     .from(evidencias)
-    .where(and(inArray(evidencias.perfilDocenteId, idsDocente), isNotNull(evidencias.rutaArchivoLocal), isNull(evidencias.urlRemota)));
+    .where(and(isNotNull(evidencias.rutaArchivoLocal), isNull(evidencias.urlRemota)));
   const [borrados] = await db.select({ n: count() }).from(eliminacionesPendientes);
   return { fotos: fotos.n, borrados: borrados.n };
 };
 
 /**
  * Aviso diario de respaldo: si hay algo sin subir, deja agendado un aviso cada día a las 19:00;
- * si todo está en la nube, lo cancela. Se llama al abrir la app, al salir de ella y al sincronizar.
+ * si todo está en la nube, lo cancela. Se llama al abrir la app, al guardar una evidencia y al sincronizar.
  */
-export const actualizarRecordatorioRespaldo = async (idsDocente: string[]) => {
+export const actualizarRecordatorioRespaldo = async () => {
   await Notifications.cancelScheduledNotificationAsync(ID_RESPALDO).catch(() => {});
-  const { fotos, borrados } = await contarPendientes(idsDocente);
+  const { fotos, borrados } = await contarPendientes();
   if (!fotos && !borrados) return;
 
   await Notifications.scheduleNotificationAsync({
@@ -98,8 +99,8 @@ const programarRecordatorioQuincenal = () =>
   });
 
 /** Al abrir la app: revisa el respaldo y agenda el quincenal si aún no existe. */
-export const asegurarRecordatorios = async (idsDocente: string[]) => {
-  await actualizarRecordatorioRespaldo(idsDocente);
+export const asegurarRecordatorios = async () => {
+  await actualizarRecordatorioRespaldo();
   const pendientes = await Notifications.getAllScheduledNotificationsAsync();
   if (!pendientes.some((n) => n.identifier === ID_QUINCENAL)) await programarRecordatorioQuincenal();
 };

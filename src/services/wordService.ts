@@ -8,7 +8,7 @@ import { calcularResumenUnidad } from '../utils/estadisticas';
 import { DatosInforme, informeDatosService } from './informeDatosService';
 import { construirDocumentoDesdePlantilla } from './plantillaWordService';
 
-const TIPO_WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const TIPO_WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /**
  * Consolida la plantilla, los datos y los textos estructurados para el motor de Microsoft Word (.docx)

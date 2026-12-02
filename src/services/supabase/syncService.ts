@@ -3,7 +3,7 @@ import { eq, or } from 'drizzle-orm';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { db } from '../../database/client';
-import { cursos, eliminacionesPendientes, evidencias } from '../../database/schema';
+import { cuentasAutenticacion, cursos, eliminacionesPendientes, evidencias, perfilesDocente } from '../../database/schema';
 import { supabase } from './client';
 
 export interface ResultadoSincronizacion {
@@ -116,6 +116,73 @@ export const syncService = {
   },
 
   /**
+   * Asegura que el docente exista en public.docentes de Supabase antes de subir cursos/evidencias.
+   */
+  async asegurarDocenteRemoto(cuentaId: string): Promise<string> {
+    if (!REGEX_UUID_VALIDO.test(cuentaId)) {
+      throw new Error(
+        'La cuenta de prueba local no se puede sincronizar con la nube. Inicia sesión o regístrate con tu cuenta docente.'
+      );
+    }
+
+    const [cuenta] = await db
+      .select()
+      .from(cuentasAutenticacion)
+      .where(eq(cuentasAutenticacion.id, cuentaId));
+
+    if (!cuenta) {
+      throw new Error('No se encontró la cuenta local para sincronizar.');
+    }
+
+    const { data: porId, error: errorPorId } = await supabase
+      .from('docentes')
+      .select('id')
+      .eq('id', cuentaId)
+      .maybeSingle();
+
+    if (errorPorId) {
+      throw new Error(`Error al verificar docente en Supabase: ${errorPorId.message}`);
+    }
+    if (porId) return porId.id;
+
+    const { data: porCorreo, error: errorPorCorreo } = await supabase
+      .from('docentes')
+      .select('id')
+      .eq('correo', cuenta.correoElectronico)
+      .maybeSingle();
+
+    if (errorPorCorreo) {
+      throw new Error(`Error al verificar correo en Supabase: ${errorPorCorreo.message}`);
+    }
+    if (porCorreo) return porCorreo.id;
+
+    const [perfil] = await db
+      .select()
+      .from(perfilesDocente)
+      .where(eq(perfilesDocente.cuentaId, cuentaId));
+
+    const ahora = new Date().toISOString();
+    const { error: errorInsert } = await supabase.from('docentes').upsert(
+      {
+        id: cuentaId,
+        correo: cuenta.correoElectronico,
+        nombre: perfil?.nombreCompleto || 'Docente',
+        grado: perfil?.gradoAcademico || 'Mg.',
+        contrasena_hash: cuenta.contrasenaHash,
+        creado_en: cuenta.creadoEn || ahora,
+        actualizado_en: cuenta.actualizadoEn || ahora,
+      },
+      { onConflict: 'id' }
+    );
+
+    if (errorInsert) {
+      throw new Error(`No se pudo registrar el docente en Supabase: ${errorInsert.message}`);
+    }
+
+    return cuentaId;
+  },
+
+  /**
    * Sincronización Bidireccional de Cursos, Evidencias e Imágenes
    */
   async sincronizarTodo(cuentaId: string, perfilDocenteId?: string): Promise<ResultadoSincronizacion> {
@@ -129,6 +196,7 @@ export const syncService = {
 
     if (!cuentaId) return res;
     const idPerfilLocal = perfilDocenteId || cuentaId;
+    const docenteRemotoId = await this.asegurarDocenteRemoto(cuentaId);
 
 
     //PROCESAR COLA DE ELIMINACIONES PENDIENTES
@@ -153,7 +221,7 @@ export const syncService = {
       const { error } = await supabase.from('cursos').upsert(
         {
           id: idCursoValido,
-          docente_id: cuentaId,
+          docente_id: docenteRemotoId,
           nombre: c.nombre,
           codigo: c.codigo || null,
           ciclo: c.ciclo,
@@ -176,7 +244,7 @@ export const syncService = {
     const { data: remoteCursos } = await supabase
       .from('cursos')
       .select('*')
-      .eq('docente_id', cuentaId);
+      .eq('docente_id', docenteRemotoId);
 
     if (remoteCursos) {
       for (const rc of remoteCursos) {
@@ -233,7 +301,7 @@ export const syncService = {
       const idEvidenciaUuid = REGEX_UUID_VALIDO.test(ev.id) ? ev.id : Crypto.randomUUID();
 
       if (ev.rutaArchivoLocal && !urlPublica) {
-        const pathStorage = `evidencias/${cuentaId}/${idEvidenciaUuid}.jpg`;
+        const pathStorage = `evidencias/${docenteRemotoId}/${idEvidenciaUuid}.jpg`;
         const urlSubida = await subirArchivoStorage(
           'evidencias-imagenes',
           pathStorage,
@@ -255,7 +323,7 @@ export const syncService = {
       const { error } = await supabase.from('evidencias').upsert(
         {
           id: idEvidenciaUuid,
-          docente_id: cuentaId,
+          docente_id: docenteRemotoId,
           curso_id: cursoIdUuid,
           local_id: ev.id,
           nombre_actividad: ev.nombreActividad,
@@ -282,7 +350,7 @@ export const syncService = {
     const { data: remoteEvidencias } = await supabase
       .from('evidencias')
       .select('*')
-      .eq('docente_id', cuentaId);
+      .eq('docente_id', docenteRemotoId);
 
     if (remoteEvidencias) {
       for (const rev of remoteEvidencias) {

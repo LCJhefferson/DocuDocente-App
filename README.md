@@ -133,3 +133,7 @@ INSTALAR LO SIGUIENTE EN CONSOLA ::
 
 1. LA CONSULTA PARA LO DE SUPABASE SE ENCUeNTRA EN EL ARCHIVO Consulta_Supabase.txt.
 2. Crear un archivo .env en la Raiz del proyecto y comiar lo de .env.example y colocar los datos correpondientes de tu propia cuenta.
+
+## instalar para notifiaciones
+
+1. npx expo install expo-notifications

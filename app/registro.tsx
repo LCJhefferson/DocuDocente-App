@@ -3,14 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { alerta } from '../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fuentes, inclinacionTitulo, Tema } from '../constants/tema';
 import { RequisitosContrasena } from '../src/components/cuenta/RequisitosContrasena';
+import { alerta } from '../src/components/ui/Alerta';
 import { BotonPrincipal } from '../src/components/ui/BotonPrincipal';
 import { CampoTexto } from '../src/components/ui/CampoTexto';
-import { useEstilos, useTema } from '../src/hooks/useTema';
 import { useAuth } from '../src/context/AuthContext';
+import { useEstilos, useTema } from '../src/hooks/useTema';
 import {
   validarContrasena,
   validarCorreoDocente,
@@ -128,7 +128,7 @@ export default function RegistroScreen() {
                 value={nombreCompleto}
                 maxLength={120}
                 onChangeText={setNombreCompleto}
-                placeholder="Ej. Eder N. Figueroa Piscoya"
+                placeholder="Ingrese su nombre completo"
               />
               <CampoTexto
                 etiqueta="Grado académico"

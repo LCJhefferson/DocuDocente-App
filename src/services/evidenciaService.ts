@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { db } from '../database/client';
 import { eliminacionesPendientes, evidencias } from '../database/schema';
 import { CrearEvidenciaDTO } from '../models/Evidence';
+import { actualizarRecordatorioRespaldo } from './notificacionService';
 import { supabase } from './supabase/client';
 
 export const evidenciaService = {
@@ -74,6 +75,7 @@ export const evidenciaService = {
       };
 
       await db.insert(evidencias).values(nuevaEvidencia);
+      actualizarRecordatorioRespaldo().catch(() => {}); // queda algo sin subir: activar el aviso diario
       return nuevaEvidencia;
     } catch (error) {
       console.error('[evidenciaService.crearEvidencia Error]:', error);
@@ -115,6 +117,8 @@ export const evidenciaService = {
       const storagePath = idDocente ? `evidencias/${idDocente}/${id}.jpg` : null;
 
       // 5. Intentar eliminar inmediatamente en Supabase Cloud
+      // Sin await: la pantalla se refresca apenas se borra en el celular; la nube se limpia por detrás.
+      void (async () => {
       try {
         if (storagePath) {
           await supabase.storage.from('evidencias-imagenes').remove([storagePath]);
@@ -134,6 +138,7 @@ export const evidenciaService = {
           creadoEn: new Date().toISOString(),
         });
       }
+      })();
     } catch (error) {
       console.error('[evidenciaService.eliminarEvidencia Error]:', error);
       throw error;

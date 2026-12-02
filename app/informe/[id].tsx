@@ -41,7 +41,7 @@ export default function VistaPreviaInformeScreen() {
       await accion(id);
     } catch (error) {
       console.error('[VistaPrevia] Error con el PDF:', error);
-      alerta('Error', 'No se pudo generar el PDF.');
+      alerta('Error', 'No se pudo generar el informe.');
     }
   };
 

@@ -2,14 +2,13 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
 import 'react-native-reanimated';
 
 import { AlertaHost } from '../src/components/ui/Alerta';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { initDatabase } from '../src/database/client';
-import { actualizarRecordatorioRespaldo, asegurarRecordatorios, prepararNotificaciones } from '../src/services/notificacionService';
+import { asegurarRecordatorios, prepararNotificaciones } from '../src/services/notificacionService';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -63,7 +62,7 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const router = useRouter();
   const segments = useSegments();
-  const { cuentaId, perfilDocente, cargando } = useAuth();
+  const { cuentaId, cargando } = useAuth();
   const { isDarkMode } = useTheme();
 
   useEffect(() => {
@@ -81,18 +80,13 @@ function RootLayoutNav() {
   }, [cuentaId, cargando, segments]);
 
   // Con sesión iniciada: pedir permiso y agendar los recordatorios (respaldo diario y cada 15 días).
-  // Al salir de la app se vuelve a revisar si quedó algo sin subir.
+  // Sin escuchar AppState: abrir la cámara también manda la app al fondo y no hay que hacer nada ahí.
   useEffect(() => {
     if (!cuentaId) return;
-    const ids = [cuentaId, perfilDocente?.id ?? cuentaId];
     prepararNotificaciones()
-      .then((permitido) => (permitido ? asegurarRecordatorios(ids) : undefined))
+      .then((permitido) => (permitido ? asegurarRecordatorios() : undefined))
       .catch((e) => console.warn('[Notificaciones] No se pudieron preparar:', e));
-    const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'background') actualizarRecordatorioRespaldo(ids).catch(() => {});
-    });
-    return () => sub.remove();
-  }, [cuentaId, perfilDocente?.id]);
+  }, [cuentaId]);
 
   return (
     <NavigationThemeProvider value={isDarkMode ? DarkTheme : DefaultTheme}>

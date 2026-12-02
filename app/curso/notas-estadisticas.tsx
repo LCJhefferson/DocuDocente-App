@@ -211,7 +211,9 @@ export default function NotasEstadisticasScreen() {
   const handleLimpiarDatos = () => {
     alerta(
       'Limpiar estadísticas',
-      '¿Deseas restablecer los datos de esta unidad para subir un nuevo archivo?',
+      modo === 'manual'
+        ? '¿Deseas borrar los números ingresados de esta unidad?'
+        : '¿Deseas restablecer los datos de esta unidad para subir un nuevo archivo?',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -227,7 +229,8 @@ export default function NotasEstadisticasScreen() {
               setNombreArchivo('');
               setArchivoProcesado(false);
               setTipoGrafico(null);
-              alerta('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
+              // En manual los campos vacíos ya lo muestran; el aviso de "subir archivo" es solo del análisis
+              if (modo === 'analisis') alerta('Restablecido', 'Los datos han sido eliminados. Ya puedes subir un nuevo archivo.');
             } catch (err) {
               alerta('Error', 'No se pudieron restablecer los datos.');
             }

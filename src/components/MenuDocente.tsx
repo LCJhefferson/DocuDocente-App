@@ -87,7 +87,7 @@ export const MenuDocente: React.FC<MenuDocenteProps> = ({
       const docenteIdLocal = perfilDocente?.id || cuentaId;
       const res = await syncService.sincronizarTodo(cuentaId, docenteIdLocal);
       // Si ya no queda nada sin subir, se cancela el aviso diario de respaldo
-      actualizarRecordatorioRespaldo([cuentaId, docenteIdLocal]).catch(() => {});
+      actualizarRecordatorioRespaldo().catch(() => {});
 
       if (onSincronizacionCompletada) {
         onSincronizacionCompletada();

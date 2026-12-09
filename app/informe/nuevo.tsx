@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { alerta } from '../../src/components/ui/Alerta';
@@ -11,13 +12,15 @@ import { useAuth } from '../../src/context/AuthContext';
 import { CATALOGO, definicionDelCatalogo, TipoCatalogo } from '../../src/data/catalogoPlantillas';
 import { Curso } from '../../src/models/Curso';
 import { UNIDADES_INFORME } from '../../src/models/Informe';
-import { ContenidoInforme, DefinicionPlantilla, InformeConPlantilla, TipoSeccion } from '../../src/models/Plantilla';
+import { Adjunto, ContenidoInforme, DefinicionPlantilla, InformeConPlantilla, LadoMargen, TipoSeccion } from '../../src/models/Plantilla';
 import { CursoService } from '../../src/services/cursoService';
 import { DatosInforme, informeDatosService } from '../../src/services/informeDatosService';
 import { InformeService } from '../../src/services/informeService';
 import { plantillaService } from '../../src/services/plantillaService';
+import { guardarAdjunto } from '../../src/utils/adjuntos';
 import { firmaGuardada, guardarFirma } from '../../src/utils/firma';
 import { reemplazarMarcadores } from '../../src/utils/informeTexto';
+import { METODOLOGIA_POR_DEFECTO, recomendacionAutomatica, resumenAutomatico } from '../../src/utils/textosAutomaticos';
 
 import { fuentes, inclinacionTitulo, radios, Tema } from '../../constants/tema';
 import { useEstilos, useTema } from '../../src/hooks/useTema';
@@ -50,8 +53,15 @@ const CAMPOS_PRINCIPALES = ['a', 'asunto'];
 
 const TEXTOS_LIBRES: { tipo: TipoSeccion; etiqueta: string; ayuda?: string }[] = [
   { tipo: 'apertura', etiqueta: 'Párrafo de apertura' },
-  { tipo: 'resumen', etiqueta: 'Resumen', ayuda: 'Un punto por línea.' },
-  { tipo: 'recomendacion', etiqueta: 'Recomendaciones', ayuda: 'Un punto por línea.' },
+  { tipo: 'resumen', etiqueta: 'Resumen o conclusiones', ayuda: 'Ya lo escribimos con tus notas. Cámbialo si quieres; un punto por línea.' },
+  { tipo: 'recomendacion', etiqueta: 'Recomendaciones', ayuda: 'Sugeridas según tus resultados. Un punto por línea.' },
+];
+
+// La firma siempre va al pie; además puede ir en el margen de cada página (opcional)
+const FIRMA_EN_MARGEN: { valor: LadoMargen | null; etiqueta: string }[] = [
+  { valor: null, etiqueta: 'No' },
+  { valor: 'izquierda', etiqueta: 'Izquierda' },
+  { valor: 'derecha', etiqueta: 'Derecha' },
 ];
 
 export default function NuevoInformeScreen() {
@@ -76,6 +86,10 @@ export default function NuevoInformeScreen() {
   const [verMasCampos, setVerMasCampos] = useState(false);
   const [firma, setFirma] = useState<string | null>(null);
   const [conFirma, setConFirma] = useState(true);
+  const [firmaMargen, setFirmaMargen] = useState<LadoMargen | null>(null);
+  const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
+  // último texto automático puesto en cada campo: si el docente no lo tocó, se actualiza al cambiar cursos o unidades
+  const automaticos = useRef<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 
   const opcion = opciones.find((o) => o.id === opcionId) ?? null;
@@ -139,6 +153,28 @@ export default function NuevoInformeScreen() {
     setTextos({ apertura: apertura ? reemplazarMarcadores(apertura, valores) : undefined });
   }, [opcionId, datos?.valores.unidades, datos?.valores.semestre, anterior]);
 
+  // Resumen, recomendaciones y metodologías ya escritos con los datos, para que el informe no salga vacío
+  useEffect(() => {
+    if (!datos) return;
+    const sugeridos: Record<string, string> = {
+      resumen: resumenAutomatico(datos),
+      recomendacion: recomendacionAutomatica(datos),
+      ...Object.fromEntries(datos.cursos.map((dc) => [`metodologia:${dc.curso.id}`, METODOLOGIA_POR_DEFECTO])),
+    };
+    const sinTocar = (clave: string, actual?: string) => !actual?.trim() || actual === automaticos.current[clave];
+    setTextos((t) => ({
+      ...t,
+      resumen: sinTocar('resumen', t.resumen) ? sugeridos.resumen : t.resumen,
+      recomendacion: sinTocar('recomendacion', t.recomendacion) ? sugeridos.recomendacion : t.recomendacion,
+    }));
+    setMetodologias((m) => {
+      const nuevas = { ...m };
+      for (const dc of datos.cursos) if (sinTocar(`metodologia:${dc.curso.id}`, m[dc.curso.id])) nuevas[dc.curso.id] = METODOLOGIA_POR_DEFECTO;
+      return nuevas;
+    });
+    automaticos.current = sugeridos;
+  }, [datos]);
+
   const alternar = (lista: string[], valor: string) => (lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor]);
 
   const usarAnterior = () => {
@@ -160,6 +196,17 @@ export default function NuevoInformeScreen() {
     } catch (error) {
       console.error('[NuevoInforme] Error al guardar la firma:', error);
       alerta('No se pudo guardar', 'Intenta con otra imagen de tu firma.');
+    }
+  };
+
+  const agregarAdjuntos = async () => {
+    const resultado = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
+    if (resultado.canceled) return;
+    try {
+      setAdjuntos((lista) => [...lista, ...resultado.assets.map((a) => guardarAdjunto(a.uri, a.name))]);
+    } catch (error) {
+      console.error('[NuevoInforme] Error al guardar el adjunto:', error);
+      alerta('No se pudo adjuntar', 'Intenta con otro archivo.');
     }
   };
 
@@ -187,7 +234,14 @@ export default function NuevoInformeScreen() {
   const generar = async () => {
     if (!perfilDocente || !opcion || !datos) return;
 
-    const contenido: ContenidoInforme = { campos, textos, metodologias, firma: conFirma && firma ? firma : undefined };
+    const contenido: ContenidoInforme = {
+      campos,
+      textos,
+      metodologias,
+      firma: conFirma && firma ? firma : undefined,
+      firmaMargen: conFirma && firma && firmaMargen ? firmaMargen : undefined,
+      adjuntos: tiposEnPlantilla.has('documentacion') && adjuntos.length ? adjuntos : undefined,
+    };
     const guardado: InformeConPlantilla = {
       plantillaNombre: opcion.nombre,
       definicion: opcion.definicion,
@@ -358,6 +412,22 @@ export default function NuevoInformeScreen() {
                     <Text style={styles.tarjetaTitulo}>Poner mi firma</Text>
                     <Switch value={conFirma} onValueChange={setConFirma} trackColor={{ true: tema.acento, false: tema.borde }} thumbColor="#FFFFFF" />
                   </View>
+                  {conFirma && (
+                    <View>
+                      <Text style={styles.tarjetaTitulo}>También en el margen</Text>
+                      <Text style={styles.tarjetaAyuda}>Además de la firma al pie, va al costado de cada página, a media hoja.</Text>
+                      <View style={[styles.chips, { marginTop: 8 }]}>
+                        {FIRMA_EN_MARGEN.map((p) => {
+                          const activa = firmaMargen === p.valor;
+                          return (
+                            <TouchableOpacity key={p.etiqueta} style={[styles.chip, activa && styles.chipActivo]} onPress={() => setFirmaMargen(p.valor)}>
+                              <Text style={[styles.textoChip, activa && styles.textoChipActivo]}>{p.etiqueta}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
                   <TouchableOpacity onPress={elegirFirma}>
                     <Text style={styles.textoAtajo}>Cambiar firma</Text>
                   </TouchableOpacity>
@@ -370,6 +440,30 @@ export default function NuevoInformeScreen() {
                     Una imagen de tu firma (mejor PNG con fondo blanco). Se guarda para tus próximos informes.
                   </Text>
                 </TouchableOpacity>
+              )}
+
+              {tiposEnPlantilla.has('documentacion') && (
+                <>
+                  <Text style={styles.grupo}>Adjuntos</Text>
+                  {adjuntos.map((a, i) => (
+                    <View key={a.uri} style={styles.filaAdjunto}>
+                      <Ionicons name={a.esImagen ? 'image-outline' : 'document-attach-outline'} size={20} color={tema.texto} />
+                      <Text style={[styles.tarjetaTitulo, { flex: 1, fontSize: 14 }]} numberOfLines={1}>
+                        {a.nombre}
+                      </Text>
+                      <TouchableOpacity onPress={() => setAdjuntos((l) => l.filter((_, k) => k !== i))} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <Ionicons name="close-circle" size={22} color={tema.textoSecundario} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                  <TouchableOpacity style={styles.subirFirma} onPress={agregarAdjuntos} activeOpacity={0.85}>
+                    <Ionicons name="attach-outline" size={26} color={tema.texto} />
+                    <Text style={styles.tarjetaTitulo}>Agregar adjuntos</Text>
+                    <Text style={[styles.tarjetaAyuda, { textAlign: 'center' }]}>
+                      Sílabos, registros, fotos o PDF. Se listan en «Documentación adjunta» y las fotos van como anexos al final.
+                    </Text>
+                  </TouchableOpacity>
+                </>
               )}
 
               {TEXTOS_LIBRES.filter((t) => tiposEnPlantilla.has(t.tipo)).map((item) => (
@@ -482,6 +576,17 @@ const crear_styles = (t: Tema) =>
       borderColor: t.borde,
       backgroundColor: t.superficie,
       marginBottom: 18,
+    },
+    filaAdjunto: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      padding: 12,
+      borderRadius: radios.campo,
+      borderWidth: 1,
+      borderColor: t.borde,
+      backgroundColor: t.superficie,
+      marginBottom: 8,
     },
     pie: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderTopColor: t.borde, backgroundColor: t.fondo },
   });

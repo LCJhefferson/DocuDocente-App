@@ -92,7 +92,13 @@ export type ContenidoInforme = {
   metodologias?: Record<string, string>; // por id de curso, una línea por punto
   documentacion?: string[];
   firma?: string; // imagen de la firma digital del docente (file://), va encima de su nombre
+  firmaMargen?: LadoMargen; // además de la firma al pie: la firma en el margen, a media hoja y en cada página
+  adjuntos?: Adjunto[]; // archivos que el docente anexa (informe final): las imágenes van en ANEXOS
 };
+
+export type LadoMargen = 'izquierda' | 'derecha';
+
+export type Adjunto = { nombre: string; uri: string; esImagen: boolean };
 
 /** Copia que guarda cada informe: no cambia aunque luego se edite la plantilla o las notas */
 export type InformeConPlantilla = {

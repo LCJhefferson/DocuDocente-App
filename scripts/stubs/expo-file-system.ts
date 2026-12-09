@@ -7,9 +7,15 @@ export class File {
   constructor(...partes: unknown[]) {
     this.uri = partes.map(String).join('/');
   }
-  async base64() {
+  private leer() {
     const ruta = this.uri.replace('file://', '');
-    return readFileSync(isAbsolute(ruta) ? ruta : join(__dirname, ruta)).toString('base64');
+    return readFileSync(isAbsolute(ruta) ? ruta : join(__dirname, ruta));
+  }
+  async base64() {
+    return this.leer().toString('base64');
+  }
+  async bytes() {
+    return new Uint8Array(this.leer());
   }
 }
 

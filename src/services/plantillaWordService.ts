@@ -4,6 +4,7 @@ import {
   Document,
   Footer,
   Header,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   LineRuleType,
   PageNumber,
@@ -16,6 +17,8 @@ import {
   TableRow,
   TabStopType,
   TextRun,
+  TextWrappingType,
+  VerticalPositionRelativeFrom,
   VerticalAlign,
   WidthType,
 } from 'docx';
@@ -24,6 +27,7 @@ import { Cabecera, ContenidoInforme, DefinicionPlantilla, Pie, Seccion } from '.
 import { ajustarImagen, leerImagenWord } from '../utils/docxImagenes';
 import { generarInterpretacion, LIMITE_PLAN_MEJORA } from '../utils/estadisticas';
 import { reemplazarMarcadores, unidadEnRomano } from '../utils/informeTexto';
+import { analisisGeneral, METODOLOGIA_POR_DEFECTO, recomendacionAutomatica, resumenAutomatico } from '../utils/textosAutomaticos';
 import { DatosCurso, DatosInforme } from './informeDatosService';
 
 const LETRAS = 'abcdefghijklmnopqrstuvwxyz';
@@ -312,7 +316,7 @@ export const construirDocumentoDesdePlantilla = async (
       ).filter((x) => x !== null);
       salida.push(...cuadriculaFotos(fotos));
     }
-    return salida.length ? salida : [pendiente('No se registraron evidencias para los cursos seleccionados')];
+    return salida.length ? salida : [parrafo('No se registraron evidencias en el sistema para los cursos seleccionados.')];
   };
 
   const bloqueAnalisis = (): Bloque[] => {
@@ -322,8 +326,10 @@ export const construirDocumentoDesdePlantilla = async (
     if (!frases.length) return [pendiente('Sin resultados para analizar')];
     const hayPlanMejora = datos.cursos.some((c) => c.resultados.some((r) => r.requierePlanMejora));
 
+    const general = analisisGeneral(datos);
     return [
       ...frases.map((fr) => parrafo(fr)),
+      ...(general ? [parrafo(general)] : []),
       hayPlanMejora
         ? alerta(
             `Una o más unidades presentan un porcentaje de desaprobación igual o superior al ${LIMITE_PLAN_MEJORA}%. Corresponde formular un Plan de Mejora Académica (Art. 62° del Reglamento General de Evaluación).`
@@ -335,11 +341,11 @@ export const construirDocumentoDesdePlantilla = async (
   const bloqueActividadesPorCurso = (): Bloque[] => [
     tablaCursos(datos.cursos, true),
     ...datos.cursos.flatMap((dc, i): Bloque[] => {
-      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] ?? '');
+      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] || METODOLOGIA_POR_DEFECTO);
       return [
         subtitulo(`Ítem ${i + 1}: ${dc.curso.nombre}`),
         vineta({ t: 'Metodología utilizada:', b: true }, true),
-        ...(metodologia.length ? listaGuiones(metodologia, 360) : [pendiente('Describir la metodología utilizada')]),
+        ...listaGuiones(metodologia, 360),
         vineta({ t: 'Resumen estadístico:', b: true }, true),
         ...resumenEstadistico(dc),
         vineta([{ t: 'Examen sustitutorio:', b: true }, ' Ninguno.']),
@@ -392,8 +398,9 @@ export const construirDocumentoDesdePlantilla = async (
         return contenido.textos?.analisis ? parrafos(texto()) : bloqueAnalisis();
       case 'resumen':
       case 'recomendacion': {
-        const puntos = lineas(contenido.textos?.[s.tipo] ?? '');
-        return puntos.length ? listaGuiones(puntos) : [pendiente(s.tipo === 'resumen' ? 'Escribir el resumen' : 'Escribir las recomendaciones')];
+        // si el docente no escribió nada, se arma con los resultados (utils/textosAutomaticos)
+        const puntos = lineas(contenido.textos?.[s.tipo] || (s.tipo === 'resumen' ? resumenAutomatico(datos) : recomendacionAutomatica(datos)));
+        return puntos.length ? listaGuiones(puntos) : [pendiente('Sin resultados registrados')];
       }
       case 'otras_actividades':
         return conIntro(
@@ -406,7 +413,7 @@ export const construirDocumentoDesdePlantilla = async (
             : [parrafo('Ninguna.')]
         );
       case 'documentacion':
-        return conIntro(listaNumeros(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO));
+        return conIntro(listaNumeros([...(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO), ...(contenido.adjuntos ?? []).map((a) => a.nombre)]));
       case 'cierre':
         return [...parrafos(texto(), true), ...(await bloqueFirma())];
     }
@@ -489,6 +496,16 @@ export const construirDocumentoDesdePlantilla = async (
     cuerpo.push(...(await dibujarSeccion(s)));
   }
 
+  // imágenes adjuntas por el docente: una por página, al final
+  for (const [i, a] of (contenido.adjuntos ?? []).filter((x) => x.esImagen).entries()) {
+    const imagen = await leerImagenWord(a.uri);
+    if (!imagen) continue;
+    cuerpo.push(
+      new Paragraph({ pageBreakBefore: true, keepNext: true, spacing: { after: 160 }, children: [new TextRun({ text: `ANEXO ${i + 1}: ${a.nombre}`, bold: true, size: tam + 2 })] }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 560, 700) })] })
+    );
+  }
+
   if (!cuerpo.length) cuerpo.push(new Paragraph({}));
 
   return new Document({
@@ -510,7 +527,7 @@ export const construirDocumentoDesdePlantilla = async (
             margin: { top: margen, bottom: margen, left: margen, right: margen, header: 500, footer: 500 },
           },
         },
-        headers: { default: await construirCabecera(definicion.cabecera, anchoUtil) },
+        headers: { default: await construirCabecera(definicion.cabecera, anchoUtil, await firmaEnMargen(contenido, f.margenesCm)) },
         footers: { default: construirPie(definicion.pie) },
         children: cuerpo,
       },
@@ -518,7 +535,36 @@ export const construirDocumentoDesdePlantilla = async (
   });
 };
 
-const construirCabecera = async (c: Cabecera, anchoUtil: number): Promise<Header> => {
+/**
+ * Firma en el margen: imagen flotante anclada a la hoja, girada a lo largo del borde y a media altura.
+ * Va en la cabecera para que Word la repita en cada página.
+ */
+const firmaEnMargen = async (contenido: ContenidoInforme, margenCm: number): Promise<Paragraph | null> => {
+  const imagen = contenido.firmaMargen ? await leerImagenWord(contenido.firma ?? null) : null;
+  if (!imagen) return null;
+  const { width, height } = ajustarImagen(imagen, 200, 56); // píxeles a 96 por pulgada
+  const emu = (px: number) => Math.round(px * 9525);
+  const cm = (x: number) => Math.round(x * 360000);
+  // la posición es la del dibujo sin girar: se centra en el margen (A4 = 21 x 29,7 cm) y se gira sobre su centro
+  const centroX = contenido.firmaMargen === 'izquierda' ? cm(margenCm / 2) : cm(21 - margenCm / 2);
+  return new Paragraph({
+    children: [
+      new ImageRun({
+        type: imagen.tipo,
+        data: imagen.data,
+        transformation: { width, height, rotation: contenido.firmaMargen === 'izquierda' ? 270 : 90 },
+        floating: {
+          horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: centroX - emu(width) / 2 },
+          verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: cm(29.7 / 2) - emu(height) / 2 },
+          wrap: { type: TextWrappingType.NONE },
+          allowOverlap: true,
+        },
+      }),
+    ],
+  });
+};
+
+const construirCabecera = async (c: Cabecera, anchoUtil: number, firmaMargen: Paragraph | null = null): Promise<Header> => {
   const logoIzq = await leerImagenWord(c.logoIzquierdo);
   const logoDer = await leerImagenWord(c.logoDerecho);
   const celdas: { peso: number; hijos: Paragraph[] }[] = [];
@@ -558,7 +604,7 @@ const construirCabecera = async (c: Cabecera, anchoUtil: number): Promise<Header
   }
 
   hijos.push(c.lineaInferior ? lineaHorizontal() : new Paragraph({}));
-  return new Header({ children: hijos });
+  return new Header({ children: firmaMargen ? [firmaMargen, ...hijos] : hijos });
 };
 
 const construirPie = (p: Pie): Footer => {

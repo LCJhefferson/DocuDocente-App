@@ -209,17 +209,19 @@ prueba('Sin textos escritos: conclusiones, recomendaciones y metodología salen 
   noContiene(final + html, /\[Escribir|\[Describir/);
 });
 
-prueba('Firma a la derecha y adjuntos: se listan y la foto va como anexo', async () => {
+prueba('Firma en el margen derecho y adjuntos: se listan y la foto va como anexo', async () => {
   const foto = join(__dirname, '../../../assets/images/fisme.png');
   const html = await construirHtmlDesdePlantilla(finCiclo, datos([curso('601', 'Curso', [resultado('Unidad 1', 9, 1)])]), {
     campos: { de: 'Mg. Jhosmel Villa\nDocente' },
-    firmaPosicion: 'derecha',
+    firma: foto,
+    firmaMargen: 'derecha',
     adjuntos: [
       { nombre: 'Silabo firmado.pdf', uri: '/no/existe.pdf', esImagen: false },
       { nombre: 'Foto de clase.png', uri: foto, esImagen: true },
     ],
   });
-  contiene(html, /class="firma derecha"/);
+  contiene(html, /<div class="firma-margen derecha"><img src="data:image\/png/);
+  contiene(html, /class="firma con-imagen"/); // la del pie sigue igual
   contiene(html, /Silabo firmado\.pdf/);
   contiene(html, /ANEXO 1: Foto de clase\.png<\/h2><img src="data:image\/png;base64,/);
 });

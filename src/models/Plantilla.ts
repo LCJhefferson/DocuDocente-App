@@ -92,11 +92,11 @@ export type ContenidoInforme = {
   metodologias?: Record<string, string>; // por id de curso, una línea por punto
   documentacion?: string[];
   firma?: string; // imagen de la firma digital del docente (file://), va encima de su nombre
-  firmaPosicion?: PosicionFirma; // dónde va el bloque de la firma al pie (por defecto, al centro)
+  firmaMargen?: LadoMargen; // además de la firma al pie: la firma en el margen, a media hoja y en cada página
   adjuntos?: Adjunto[]; // archivos que el docente anexa (informe final): las imágenes van en ANEXOS
 };
 
-export type PosicionFirma = 'izquierda' | 'centro' | 'derecha';
+export type LadoMargen = 'izquierda' | 'derecha';
 
 export type Adjunto = { nombre: string; uri: string; esImagen: boolean };
 

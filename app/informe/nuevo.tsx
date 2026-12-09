@@ -12,7 +12,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { CATALOGO, definicionDelCatalogo, TipoCatalogo } from '../../src/data/catalogoPlantillas';
 import { Curso } from '../../src/models/Curso';
 import { UNIDADES_INFORME } from '../../src/models/Informe';
-import { Adjunto, ContenidoInforme, DefinicionPlantilla, InformeConPlantilla, PosicionFirma, TipoSeccion } from '../../src/models/Plantilla';
+import { Adjunto, ContenidoInforme, DefinicionPlantilla, InformeConPlantilla, LadoMargen, TipoSeccion } from '../../src/models/Plantilla';
 import { CursoService } from '../../src/services/cursoService';
 import { DatosInforme, informeDatosService } from '../../src/services/informeDatosService';
 import { InformeService } from '../../src/services/informeService';
@@ -57,9 +57,10 @@ const TEXTOS_LIBRES: { tipo: TipoSeccion; etiqueta: string; ayuda?: string }[] =
   { tipo: 'recomendacion', etiqueta: 'Recomendaciones', ayuda: 'Sugeridas según tus resultados. Un punto por línea.' },
 ];
 
-const POSICIONES_FIRMA: { valor: PosicionFirma; etiqueta: string }[] = [
+// La firma siempre va al pie; además puede ir en el margen de cada página (opcional)
+const FIRMA_EN_MARGEN: { valor: LadoMargen | null; etiqueta: string }[] = [
+  { valor: null, etiqueta: 'No' },
   { valor: 'izquierda', etiqueta: 'Izquierda' },
-  { valor: 'centro', etiqueta: 'Centro' },
   { valor: 'derecha', etiqueta: 'Derecha' },
 ];
 
@@ -85,7 +86,7 @@ export default function NuevoInformeScreen() {
   const [verMasCampos, setVerMasCampos] = useState(false);
   const [firma, setFirma] = useState<string | null>(null);
   const [conFirma, setConFirma] = useState(true);
-  const [firmaPosicion, setFirmaPosicion] = useState<PosicionFirma>('centro');
+  const [firmaMargen, setFirmaMargen] = useState<LadoMargen | null>(null);
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   // último texto automático puesto en cada campo: si el docente no lo tocó, se actualiza al cambiar cursos o unidades
   const automaticos = useRef<Record<string, string>>({});
@@ -238,7 +239,7 @@ export default function NuevoInformeScreen() {
       textos,
       metodologias,
       firma: conFirma && firma ? firma : undefined,
-      firmaPosicion,
+      firmaMargen: conFirma && firma && firmaMargen ? firmaMargen : undefined,
       adjuntos: tiposEnPlantilla.has('documentacion') && adjuntos.length ? adjuntos : undefined,
     };
     const guardado: InformeConPlantilla = {
@@ -413,12 +414,13 @@ export default function NuevoInformeScreen() {
                   </View>
                   {conFirma && (
                     <View>
-                      <Text style={styles.tarjetaAyuda}>¿Dónde va al pie del informe?</Text>
+                      <Text style={styles.tarjetaTitulo}>También en el margen</Text>
+                      <Text style={styles.tarjetaAyuda}>Además de la firma al pie, va al costado de cada página, a media hoja.</Text>
                       <View style={[styles.chips, { marginTop: 8 }]}>
-                        {POSICIONES_FIRMA.map((p) => {
-                          const activa = firmaPosicion === p.valor;
+                        {FIRMA_EN_MARGEN.map((p) => {
+                          const activa = firmaMargen === p.valor;
                           return (
-                            <TouchableOpacity key={p.valor} style={[styles.chip, activa && styles.chipActivo]} onPress={() => setFirmaPosicion(p.valor)}>
+                            <TouchableOpacity key={p.etiqueta} style={[styles.chip, activa && styles.chipActivo]} onPress={() => setFirmaMargen(p.valor)}>
                               <Text style={[styles.textoChip, activa && styles.textoChipActivo]}>{p.etiqueta}</Text>
                             </TouchableOpacity>
                           );

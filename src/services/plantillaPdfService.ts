@@ -160,7 +160,7 @@ const htmlActividadesPorCurso = (datos: DatosInforme, contenido: ContenidoInform
 const htmlFirma = async (contenido: ContenidoInforme) => {
   const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
   const imagen = await imagenEnBase64(contenido.firma ?? null);
-  return `<div class="firma ${contenido.firmaPosicion ?? 'centro'}${imagen ? ' con-imagen' : ''}">${imagen ? `<img class="firma-img" src="${imagen}"/><br/>` : ''}____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
+  return `<div class="firma${imagen ? ' con-imagen' : ''}">${imagen ? `<img class="firma-img" src="${imagen}"/><br/>` : ''}____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
     .map((c) => `<br/>${escapar(c)}`)
     .join('')}</div>`;
 };
@@ -174,6 +174,12 @@ const htmlAnexos = async (contenido: ContenidoInforme) => {
     if (src) html += `<div class="anexo"><h2>ANEXO ${i + 1}: ${escapar(a.nombre)}</h2><img src="${src}"/></div>`;
   }
   return html;
+};
+
+/** Firma en el margen (izquierdo o derecho), girada a lo largo del borde: se repite a media altura en cada página */
+const htmlFirmaMargen = async (contenido: ContenidoInforme) => {
+  const imagen = contenido.firmaMargen ? await imagenEnBase64(contenido.firma ?? null) : null;
+  return imagen ? `<div class="firma-margen ${contenido.firmaMargen}"><img src="${imagen}"/></div>` : '';
 };
 
 const dibujarSeccion = async (s: SeccionExpandida, datos: DatosInforme, contenido: ContenidoInforme): Promise<string> => {
@@ -235,6 +241,7 @@ export const construirHtmlDesdePlantilla = async (
   contenido: ContenidoInforme
 ): Promise<string> => {
   const f = definicion.formato;
+  const firmaMargen = await htmlFirmaMargen(contenido);
   let numero = 0;
   let cuerpo = '';
   for (const s of expandirSecciones(definicion.secciones, datos.unidades)) {
@@ -250,6 +257,17 @@ export const construirHtmlDesdePlantilla = async (
 <meta charset="utf-8" />
 <style>
   @page { size: A4; margin: ${f.margenesCm}cm ${f.margenesCm}cm ${f.margenesCm - 0.5}cm; }
+  ${
+    // con firma en el margen los costados de la hoja van sin margen (lo de afuera se recorta) y se arman por dentro
+    firmaMargen
+      ? `@page { margin-left: 0; margin-right: 0; }
+  body { margin: 0; padding: 0 ${f.margenesCm}cm; }
+  .firma-margen { position: fixed; top: 50%; width: 5.5cm; height: 1.6cm; margin-top: -0.8cm; text-align: center; }
+  .firma-margen.izquierda { left: ${f.margenesCm / 2 - 2.75}cm; transform: rotate(-90deg); }
+  .firma-margen.derecha { left: ${21 - f.margenesCm / 2 - 2.75}cm; transform: rotate(90deg); }
+  .firma-margen img { max-height: 1.6cm; max-width: 5.5cm; object-fit: contain; }`
+      : ''
+  }
   body { font-family: '${f.fuente}', ${f.norma === 'APA 7' ? "'Times New Roman', serif" : 'Calibri, Arial, sans-serif'}; font-size: ${f.tamano}pt; line-height: ${f.interlineado}; color: #000; }
   .envoltura { width: 100%; border-collapse: collapse; }
   .envoltura > thead td, .envoltura > tfoot td { padding: 0; }
@@ -283,10 +301,7 @@ export const construirHtmlDesdePlantilla = async (
   .fotos img { width: 48%; max-height: 220px; object-fit: contain; border: 1px solid #999; }
   .alerta { border: 1px solid #000; padding: 6px 10px; }
   .pendiente { color: #777; font-style: italic; }
-  /* la firma es un bloque centrado en sí mismo; la posición solo lo pega a un lado */
-  .firma { display: table; margin: 60px auto 0; text-align: center; page-break-inside: avoid; }
-  .firma.izquierda { margin-left: 0; }
-  .firma.derecha { margin-right: 0; }
+  .firma { margin-top: 60px; text-align: center; }
   .anexo { page-break-before: always; text-align: center; }
   .anexo img { max-width: 100%; max-height: 22cm; object-fit: contain; }
   .firma.con-imagen { margin-top: 16px; }
@@ -296,6 +311,7 @@ export const construirHtmlDesdePlantilla = async (
 </style>
 </head>
 <body>
+  ${firmaMargen}
   <table class="envoltura">
     <thead><tr><td>${await htmlCabecera(definicion.cabecera)}</td></tr></thead>
     <tfoot><tr><td>${htmlPie(definicion.pie)}</td></tr></tfoot>

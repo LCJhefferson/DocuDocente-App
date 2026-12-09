@@ -4,6 +4,7 @@ import {
   Document,
   Footer,
   Header,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   LineRuleType,
   PageNumber,
@@ -16,6 +17,8 @@ import {
   TableRow,
   TabStopType,
   TextRun,
+  TextWrappingType,
+  VerticalPositionRelativeFrom,
   VerticalAlign,
   WidthType,
 } from 'docx';
@@ -355,33 +358,13 @@ export const construirDocumentoDesdePlantilla = async (
   const bloqueFirma = async (): Promise<Bloque[]> => {
     const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
     const imagen = await leerImagenWord(contenido.firma ?? null);
-    const centrado = (hijos: TextRun[] | ImageRun[], antes = 0) =>
-      new Paragraph({ keepNext: true, keepLines: true, spacing: { before: antes }, alignment: AlignmentType.CENTER, children: hijos });
-    // la firma es un bloque (tabla sin bordes) centrado en sí mismo; la posición solo lo pega a un lado
-    const ancho = cmATwips(7.5);
     return [
-      new Table({
-        alignment: { izquierda: AlignmentType.LEFT, centro: AlignmentType.CENTER, derecha: AlignmentType.RIGHT }[contenido.firmaPosicion ?? 'centro'],
-        width: { size: ancho, type: WidthType.DXA },
-        columnWidths: [ancho],
-        layout: TableLayoutType.FIXED,
-        rows: [
-          new TableRow({
-            cantSplit: true,
-            children: [
-              celdaConParrafos(
-                [
-                  ...(imagen ? [centrado([new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 220, 80) })], 240)] : []),
-                  centrado([new TextRun('____________________________________')], imagen ? 0 : 900),
-                  centrado([new TextRun({ text: nombre ?? '', bold: true })]),
-                  ...cargo.map((c) => centrado([new TextRun(c)])),
-                ],
-                { borde: false, ancho }
-              ),
-            ],
-          }),
-        ],
-      }),
+      ...(imagen
+        ? [new Paragraph({ keepNext: true, spacing: { before: 240 }, alignment: AlignmentType.CENTER, children: [new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 220, 80) })] })]
+        : []),
+      new Paragraph({ keepNext: true, spacing: { before: imagen ? 0 : 900 }, alignment: AlignmentType.CENTER, children: [new TextRun('____________________________________')] }),
+      new Paragraph({ keepNext: cargo.length > 0, alignment: AlignmentType.CENTER, children: [new TextRun({ text: nombre ?? '', bold: true })] }),
+      ...cargo.map((c) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun(c)] })),
     ];
   };
 
@@ -544,7 +527,7 @@ export const construirDocumentoDesdePlantilla = async (
             margin: { top: margen, bottom: margen, left: margen, right: margen, header: 500, footer: 500 },
           },
         },
-        headers: { default: await construirCabecera(definicion.cabecera, anchoUtil) },
+        headers: { default: await construirCabecera(definicion.cabecera, anchoUtil, await firmaEnMargen(contenido, f.margenesCm)) },
         footers: { default: construirPie(definicion.pie) },
         children: cuerpo,
       },
@@ -552,7 +535,36 @@ export const construirDocumentoDesdePlantilla = async (
   });
 };
 
-const construirCabecera = async (c: Cabecera, anchoUtil: number): Promise<Header> => {
+/**
+ * Firma en el margen: imagen flotante anclada a la hoja, girada a lo largo del borde y a media altura.
+ * Va en la cabecera para que Word la repita en cada página.
+ */
+const firmaEnMargen = async (contenido: ContenidoInforme, margenCm: number): Promise<Paragraph | null> => {
+  const imagen = contenido.firmaMargen ? await leerImagenWord(contenido.firma ?? null) : null;
+  if (!imagen) return null;
+  const { width, height } = ajustarImagen(imagen, 200, 56); // píxeles a 96 por pulgada
+  const emu = (px: number) => Math.round(px * 9525);
+  const cm = (x: number) => Math.round(x * 360000);
+  // la posición es la del dibujo sin girar: se centra en el margen (A4 = 21 x 29,7 cm) y se gira sobre su centro
+  const centroX = contenido.firmaMargen === 'izquierda' ? cm(margenCm / 2) : cm(21 - margenCm / 2);
+  return new Paragraph({
+    children: [
+      new ImageRun({
+        type: imagen.tipo,
+        data: imagen.data,
+        transformation: { width, height, rotation: contenido.firmaMargen === 'izquierda' ? 270 : 90 },
+        floating: {
+          horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: centroX - emu(width) / 2 },
+          verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: cm(29.7 / 2) - emu(height) / 2 },
+          wrap: { type: TextWrappingType.NONE },
+          allowOverlap: true,
+        },
+      }),
+    ],
+  });
+};
+
+const construirCabecera = async (c: Cabecera, anchoUtil: number, firmaMargen: Paragraph | null = null): Promise<Header> => {
   const logoIzq = await leerImagenWord(c.logoIzquierdo);
   const logoDer = await leerImagenWord(c.logoDerecho);
   const celdas: { peso: number; hijos: Paragraph[] }[] = [];
@@ -592,7 +604,7 @@ const construirCabecera = async (c: Cabecera, anchoUtil: number): Promise<Header
   }
 
   hijos.push(c.lineaInferior ? lineaHorizontal() : new Paragraph({}));
-  return new Header({ children: hijos });
+  return new Header({ children: firmaMargen ? [firmaMargen, ...hijos] : hijos });
 };
 
 const construirPie = (p: Pie): Footer => {

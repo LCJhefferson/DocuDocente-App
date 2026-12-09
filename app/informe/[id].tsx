@@ -1,6 +1,7 @@
 // Vista previa del informe (diseño Figma) + descargar o compartir el PDF
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { alerta } from '../../src/components/ui/Alerta';
@@ -72,6 +73,10 @@ export default function VistaPreviaInformeScreen() {
   }
 
   const { informe, unidades, evidencias, plantilla } = datos;
+  const adjuntos = informe.contenido?.contenido.adjuntos ?? [];
+  // los PDF y documentos adjuntos no van dentro del informe: se comparten aparte
+  const compartirAdjunto = (uri: string) =>
+    Sharing.shareAsync(uri).catch(() => alerta('No se pudo compartir', 'El archivo ya no está en el celular.'));
   const nombresUnidades = unidades.map((u) => u.nombreUnidad).join(', ');
   const fotos = evidencias.filter((e) => e.tipoArchivo === 'IMAGE' && e.rutaArchivoLocal);
 
@@ -149,6 +154,17 @@ export default function VistaPreviaInformeScreen() {
                 <Image key={e.id} source={{ uri: e.rutaArchivoLocal! }} style={styles.foto} />
               ))}
             </View>
+          )}
+
+          {adjuntos.length > 0 && (
+            <>
+              <Text style={styles.seccionHoja}>4. Adjuntos (toca para compartir)</Text>
+              {adjuntos.map((a) => (
+                <TouchableOpacity key={a.uri} onPress={() => compartirAdjunto(a.uri)}>
+                  <Text style={styles.vineta}>• {a.nombre}</Text>
+                </TouchableOpacity>
+              ))}
+            </>
           )}
         </View>
       </ScrollView>

@@ -5,6 +5,7 @@ import { generarInterpretacion, LIMITE_PLAN_MEJORA } from '../utils/estadisticas
 import { escapar, imagenEnBase64 } from '../utils/htmlPdf';
 import { reemplazarMarcadores, unidadEnRomano } from '../utils/informeTexto';
 import { marcaSeccion } from '../data/catalogoPlantillas';
+import { analisisGeneral, METODOLOGIA_POR_DEFECTO, recomendacionAutomatica, resumenAutomatico } from '../utils/textosAutomaticos';
 import { DatosCurso, DatosInforme } from './informeDatosService';
 
 const LETRAS = 'abcdefghijklmnopqrstuvwxyz';
@@ -120,7 +121,7 @@ const htmlEvidencias = async (datos: DatosInforme) => {
     const fotos = (await Promise.all(evidencias.map((e) => (e.tipoArchivo === 'IMAGE' ? imagenEnBase64(e.rutaArchivoLocal) : null)))).filter(Boolean);
     if (fotos.length) html += `<div class="fotos">${fotos.map((f) => `<img src="${f}"/>`).join('')}</div>`;
   }
-  return html || pendiente('No se registraron evidencias para los cursos seleccionados');
+  return html || '<p>No se registraron evidencias en el sistema para los cursos seleccionados.</p>';
 };
 
 const htmlAnalisis = (datos: DatosInforme) => {
@@ -129,8 +130,10 @@ const htmlAnalisis = (datos: DatosInforme) => {
   );
   if (!frases.length) return pendiente('Sin resultados para analizar');
   const hayPlanMejora = datos.cursos.some((c) => c.resultados.some((r) => r.requierePlanMejora));
+  const general = analisisGeneral(datos);
   return (
     frases.map((f) => `<p>${escapar(f)}</p>`).join('') +
+    (general ? `<p>${escapar(general)}</p>` : '') +
     (hayPlanMejora
       ? `<p class="alerta">Una o más unidades presentan un porcentaje de desaprobación igual o superior al ${LIMITE_PLAN_MEJORA}%. Corresponde formular un Plan de Mejora Académica (Art. 62° del Reglamento General de Evaluación).</p>`
       : `<p>En todos los cursos <b>el porcentaje de desaprobación se mantiene por debajo del ${LIMITE_PLAN_MEJORA}%</b>.</p>`)
@@ -141,11 +144,11 @@ const htmlActividadesPorCurso = (datos: DatosInforme, contenido: ContenidoInform
   tablaCursos(datos.cursos, true) +
   datos.cursos
     .map((dc, i) => {
-      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] ?? '');
+      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] || METODOLOGIA_POR_DEFECTO);
       return `
         <p class="subtitulo">Ítem ${i + 1}: ${escapar(dc.curso.nombre)}</p>
         ${vineta('<b>Metodología utilizada:</b>')}
-        <div class="sangria">${metodologia.length ? listaGuiones(metodologia) : pendiente('Describir la metodología utilizada')}</div>
+        <div class="sangria">${listaGuiones(metodologia)}</div>
         ${vineta('<b>Resumen estadístico:</b>')}
         <div class="sangria">${resumenEstadistico(dc)}</div>
         ${vineta('<b>Examen sustitutorio:</b> Ninguno.')}
@@ -157,9 +160,20 @@ const htmlActividadesPorCurso = (datos: DatosInforme, contenido: ContenidoInform
 const htmlFirma = async (contenido: ContenidoInforme) => {
   const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
   const imagen = await imagenEnBase64(contenido.firma ?? null);
-  return `<div class="firma${imagen ? ' con-imagen' : ''}">${imagen ? `<img class="firma-img" src="${imagen}"/><br/>` : ''}____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
+  return `<div class="firma ${contenido.firmaPosicion ?? 'centro'}${imagen ? ' con-imagen' : ''}">${imagen ? `<img class="firma-img" src="${imagen}"/><br/>` : ''}____________________________________<br/><b>${escapar(nombre ?? '')}</b>${cargo
     .map((c) => `<br/>${escapar(c)}`)
     .join('')}</div>`;
+};
+
+/** Imágenes adjuntas por el docente: una por página, al final */
+const htmlAnexos = async (contenido: ContenidoInforme) => {
+  const imagenes = (contenido.adjuntos ?? []).filter((a) => a.esImagen);
+  let html = '';
+  for (const [i, a] of imagenes.entries()) {
+    const src = await imagenEnBase64(a.uri);
+    if (src) html += `<div class="anexo"><h2>ANEXO ${i + 1}: ${escapar(a.nombre)}</h2><img src="${src}"/></div>`;
+  }
+  return html;
 };
 
 const dibujarSeccion = async (s: SeccionExpandida, datos: DatosInforme, contenido: ContenidoInforme): Promise<string> => {
@@ -186,8 +200,9 @@ const dibujarSeccion = async (s: SeccionExpandida, datos: DatosInforme, contenid
       return contenido.textos?.analisis ? parrafos(texto()) : htmlAnalisis(datos);
     case 'resumen':
     case 'recomendacion': {
-      const puntos = lineas(contenido.textos?.[s.tipo] ?? '');
-      return puntos.length ? listaGuiones(puntos) : pendiente(s.tipo === 'resumen' ? 'Escribir el resumen' : 'Escribir las recomendaciones');
+      // si el docente no escribió nada, se arma con los resultados (utils/textosAutomaticos)
+      const puntos = lineas(contenido.textos?.[s.tipo] || (s.tipo === 'resumen' ? resumenAutomatico(datos) : recomendacionAutomatica(datos)));
+      return puntos.length ? listaGuiones(puntos) : pendiente('Sin resultados registrados');
     }
     case 'otras_actividades':
       return conIntro(
@@ -200,7 +215,7 @@ const dibujarSeccion = async (s: SeccionExpandida, datos: DatosInforme, contenid
           : '<p>Ninguna.</p>'
       );
     case 'documentacion':
-      return conIntro(listaNumeros(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO));
+      return conIntro(listaNumeros([...(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO), ...(contenido.adjuntos ?? []).map((a) => a.nombre)]));
     case 'cierre':
       return `<div class="cierre">${parrafos(texto())}</div>${await htmlFirma(contenido)}`;
   }
@@ -268,7 +283,12 @@ export const construirHtmlDesdePlantilla = async (
   .fotos img { width: 48%; max-height: 220px; object-fit: contain; border: 1px solid #999; }
   .alerta { border: 1px solid #000; padding: 6px 10px; }
   .pendiente { color: #777; font-style: italic; }
-  .firma { margin-top: 60px; text-align: center; }
+  /* la firma es un bloque centrado en sí mismo; la posición solo lo pega a un lado */
+  .firma { display: table; margin: 60px auto 0; text-align: center; page-break-inside: avoid; }
+  .firma.izquierda { margin-left: 0; }
+  .firma.derecha { margin-right: 0; }
+  .anexo { page-break-before: always; text-align: center; }
+  .anexo img { max-width: 100%; max-height: 22cm; object-fit: contain; }
   .firma.con-imagen { margin-top: 16px; }
   .firma-img { height: 70px; max-width: 220px; object-fit: contain; margin-bottom: -10px; }
   .cierre { margin-top: 18px; }
@@ -282,6 +302,7 @@ export const construirHtmlDesdePlantilla = async (
     <tbody><tr><td>
       ${htmlCampos(definicion, contenido)}
       ${cuerpo}
+      ${await htmlAnexos(contenido)}
     </td></tr></tbody>
   </table>
 </body>

@@ -24,6 +24,7 @@ import { Cabecera, ContenidoInforme, DefinicionPlantilla, Pie, Seccion } from '.
 import { ajustarImagen, leerImagenWord } from '../utils/docxImagenes';
 import { generarInterpretacion, LIMITE_PLAN_MEJORA } from '../utils/estadisticas';
 import { reemplazarMarcadores, unidadEnRomano } from '../utils/informeTexto';
+import { analisisGeneral, METODOLOGIA_POR_DEFECTO, recomendacionAutomatica, resumenAutomatico } from '../utils/textosAutomaticos';
 import { DatosCurso, DatosInforme } from './informeDatosService';
 
 const LETRAS = 'abcdefghijklmnopqrstuvwxyz';
@@ -312,7 +313,7 @@ export const construirDocumentoDesdePlantilla = async (
       ).filter((x) => x !== null);
       salida.push(...cuadriculaFotos(fotos));
     }
-    return salida.length ? salida : [pendiente('No se registraron evidencias para los cursos seleccionados')];
+    return salida.length ? salida : [parrafo('No se registraron evidencias en el sistema para los cursos seleccionados.')];
   };
 
   const bloqueAnalisis = (): Bloque[] => {
@@ -322,8 +323,10 @@ export const construirDocumentoDesdePlantilla = async (
     if (!frases.length) return [pendiente('Sin resultados para analizar')];
     const hayPlanMejora = datos.cursos.some((c) => c.resultados.some((r) => r.requierePlanMejora));
 
+    const general = analisisGeneral(datos);
     return [
       ...frases.map((fr) => parrafo(fr)),
+      ...(general ? [parrafo(general)] : []),
       hayPlanMejora
         ? alerta(
             `Una o más unidades presentan un porcentaje de desaprobación igual o superior al ${LIMITE_PLAN_MEJORA}%. Corresponde formular un Plan de Mejora Académica (Art. 62° del Reglamento General de Evaluación).`
@@ -335,11 +338,11 @@ export const construirDocumentoDesdePlantilla = async (
   const bloqueActividadesPorCurso = (): Bloque[] => [
     tablaCursos(datos.cursos, true),
     ...datos.cursos.flatMap((dc, i): Bloque[] => {
-      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] ?? '');
+      const metodologia = lineas(contenido.metodologias?.[dc.curso.id] || METODOLOGIA_POR_DEFECTO);
       return [
         subtitulo(`Ítem ${i + 1}: ${dc.curso.nombre}`),
         vineta({ t: 'Metodología utilizada:', b: true }, true),
-        ...(metodologia.length ? listaGuiones(metodologia, 360) : [pendiente('Describir la metodología utilizada')]),
+        ...listaGuiones(metodologia, 360),
         vineta({ t: 'Resumen estadístico:', b: true }, true),
         ...resumenEstadistico(dc),
         vineta([{ t: 'Examen sustitutorio:', b: true }, ' Ninguno.']),
@@ -352,13 +355,33 @@ export const construirDocumentoDesdePlantilla = async (
   const bloqueFirma = async (): Promise<Bloque[]> => {
     const [nombre, ...cargo] = lineas(contenido.campos.de ?? '');
     const imagen = await leerImagenWord(contenido.firma ?? null);
+    const centrado = (hijos: TextRun[] | ImageRun[], antes = 0) =>
+      new Paragraph({ keepNext: true, keepLines: true, spacing: { before: antes }, alignment: AlignmentType.CENTER, children: hijos });
+    // la firma es un bloque (tabla sin bordes) centrado en sí mismo; la posición solo lo pega a un lado
+    const ancho = cmATwips(7.5);
     return [
-      ...(imagen
-        ? [new Paragraph({ keepNext: true, spacing: { before: 240 }, alignment: AlignmentType.CENTER, children: [new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 220, 80) })] })]
-        : []),
-      new Paragraph({ keepNext: true, spacing: { before: imagen ? 0 : 900 }, alignment: AlignmentType.CENTER, children: [new TextRun('____________________________________')] }),
-      new Paragraph({ keepNext: cargo.length > 0, alignment: AlignmentType.CENTER, children: [new TextRun({ text: nombre ?? '', bold: true })] }),
-      ...cargo.map((c) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun(c)] })),
+      new Table({
+        alignment: { izquierda: AlignmentType.LEFT, centro: AlignmentType.CENTER, derecha: AlignmentType.RIGHT }[contenido.firmaPosicion ?? 'centro'],
+        width: { size: ancho, type: WidthType.DXA },
+        columnWidths: [ancho],
+        layout: TableLayoutType.FIXED,
+        rows: [
+          new TableRow({
+            cantSplit: true,
+            children: [
+              celdaConParrafos(
+                [
+                  ...(imagen ? [centrado([new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 220, 80) })], 240)] : []),
+                  centrado([new TextRun('____________________________________')], imagen ? 0 : 900),
+                  centrado([new TextRun({ text: nombre ?? '', bold: true })]),
+                  ...cargo.map((c) => centrado([new TextRun(c)])),
+                ],
+                { borde: false, ancho }
+              ),
+            ],
+          }),
+        ],
+      }),
     ];
   };
 
@@ -392,8 +415,9 @@ export const construirDocumentoDesdePlantilla = async (
         return contenido.textos?.analisis ? parrafos(texto()) : bloqueAnalisis();
       case 'resumen':
       case 'recomendacion': {
-        const puntos = lineas(contenido.textos?.[s.tipo] ?? '');
-        return puntos.length ? listaGuiones(puntos) : [pendiente(s.tipo === 'resumen' ? 'Escribir el resumen' : 'Escribir las recomendaciones')];
+        // si el docente no escribió nada, se arma con los resultados (utils/textosAutomaticos)
+        const puntos = lineas(contenido.textos?.[s.tipo] || (s.tipo === 'resumen' ? resumenAutomatico(datos) : recomendacionAutomatica(datos)));
+        return puntos.length ? listaGuiones(puntos) : [pendiente('Sin resultados registrados')];
       }
       case 'otras_actividades':
         return conIntro(
@@ -406,7 +430,7 @@ export const construirDocumentoDesdePlantilla = async (
             : [parrafo('Ninguna.')]
         );
       case 'documentacion':
-        return conIntro(listaNumeros(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO));
+        return conIntro(listaNumeros([...(contenido.documentacion ?? DOCUMENTACION_POR_DEFECTO), ...(contenido.adjuntos ?? []).map((a) => a.nombre)]));
       case 'cierre':
         return [...parrafos(texto(), true), ...(await bloqueFirma())];
     }
@@ -487,6 +511,16 @@ export const construirDocumentoDesdePlantilla = async (
       );
     }
     cuerpo.push(...(await dibujarSeccion(s)));
+  }
+
+  // imágenes adjuntas por el docente: una por página, al final
+  for (const [i, a] of (contenido.adjuntos ?? []).filter((x) => x.esImagen).entries()) {
+    const imagen = await leerImagenWord(a.uri);
+    if (!imagen) continue;
+    cuerpo.push(
+      new Paragraph({ pageBreakBefore: true, keepNext: true, spacing: { after: 160 }, children: [new TextRun({ text: `ANEXO ${i + 1}: ${a.nombre}`, bold: true, size: tam + 2 })] }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: imagen.tipo, data: imagen.data, transformation: ajustarImagen(imagen, 560, 700) })] })
+    );
   }
 
   if (!cuerpo.length) cuerpo.push(new Paragraph({}));

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { alerta } from '../../src/components/ui/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as XLSX from 'xlsx';
 import { useTheme } from '../../src/context/ThemeContext';
 import { estadisticasService } from '../../src/services/estadisticasService';
+import { unidadEnRomano } from '../../src/utils/informeTexto';
+import { contarNotas, tablaDesdeArchivo } from '../../src/utils/leerNotas';
 
 import { fuentes, Tema } from '../../constants/tema';
 import { useEstilos, useTema } from '../../src/hooks/useTema';
@@ -35,7 +36,7 @@ export default function NotasEstadisticasScreen() {
 
   // Configuración de análisis
   const [notaMinima, setNotaMinima] = useState<string>('14');
-  const [filaAnalizar, setFilaAnalizar] = useState<string>('F2');
+  const [filaAnalizar, setFilaAnalizar] = useState<string>(''); // vacío = se detecta sola por el encabezado
   const [nombreArchivo, setNombreArchivo] = useState<string>('');
 
   // Estadísticas (inician en 0 hasta cargar de SQLite o procesar Excel)
@@ -71,110 +72,43 @@ export default function NotasEstadisticasScreen() {
     setTipoGrafico((prev) => (prev === tipo ? null : tipo));
   };
 
-  // Convierte letras como 'A' -> 0, 'F' -> 5
-  const colLetraAIndice = (letra: string): number => {
-    let index = 0;
-    const clean = letra.toUpperCase().trim();
-    for (let i = 0; i < clean.length; i++) {
-      index = index * 26 + (clean.charCodeAt(i) - 64);
-    }
-    return index - 1;
-  };
-
-  // Lector de Excel (.xlsx / .csv)
+  // Lector del registro de notas: Excel, CSV, Word o PDF (utils/leerNotas)
   const handleSeleccionarArchivo = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: [
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'application/vnd.ms-excel',
-          'text/csv',
-          '*/*',
-        ],
-        copyToCacheDirectory: true,
-      });
-
-      if (res.canceled || !res.assets || res.assets.length === 0) {
-        return;
-      }
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+      if (res.canceled || !res.assets?.length) return;
 
       const file = res.assets[0];
       setNombreArchivo(file.name);
 
-      const b64 = await FileSystem.readAsStringAsync(file.uri, {
-        encoding: 'base64' as any,
-      });
-
-      const workbook = XLSX.read(b64, { type: 'base64' });
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
-      const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-      const corte = parseFloat(notaMinima) || 14;
-
-      const match = filaAnalizar.match(/^([a-zA-Z]+)/);
-      let colIdx = -1;
-
-      if (match) {
-        colIdx = colLetraAIndice(match[1]);
-      }
-
-      let countAprob = 0;
-      let countDesap = 0;
-
-      // Extraer notas de la columna especificada
-      if (colIdx >= 0) {
-        for (let r = 0; r < jsonData.length; r++) {
-          const row = jsonData[r];
-          if (row && row[colIdx] !== undefined) {
-            const val = parseFloat(row[colIdx]);
-            if (!isNaN(val) && val >= 0 && val <= 20) {
-              if (val >= corte) {
-                countAprob++;
-              } else {
-                countDesap++;
-              }
-            }
-          }
-        }
-      }
-
-      // Si no encontró en esa columna, escanear toda la hoja
-      if (countAprob + countDesap === 0) {
-        jsonData.forEach((row, rIdx) => {
-          if (rIdx === 0) return;
-          if (Array.isArray(row)) {
-            row.forEach((cell) => {
-              const val = parseFloat(cell);
-              if (!isNaN(val) && val >= 0 && val <= 20) {
-                if (val >= corte) {
-                  countAprob++;
-                } else {
-                  countDesap++;
-                }
-              }
-            });
-          }
-        });
-      }
-
-      if (countAprob + countDesap === 0) {
-        alerta('Aviso', 'No se encontraron notas válidas (0-20) en el archivo.');
+      const tabla = await tablaDesdeArchivo(file.name, await new File(file.uri).bytes());
+      const resultado = contarNotas(tabla, unidad || 'Unidad 1', parseFloat(notaMinima) || 14, filaAnalizar);
+      if (!resultado) {
+        const romano = unidadEnRomano(unidad || 'Unidad 1');
+        alerta(
+          'No encontramos las notas',
+          tabla.length
+            ? `El archivo no tiene notas de la ${romano}. Revisa que sea el registro correcto o escribe la letra de la columna con las notas.`
+            : 'El archivo no tiene texto que se pueda leer. Si es un PDF escaneado (una foto), exporta el registro desde Excel o el sistema académico.'
+        );
         return;
       }
 
-      setAprobados(countAprob);
-      setDesaprobados(countDesap);
+      setAprobados(resultado.aprobados);
+      setDesaprobados(resultado.desaprobados);
       setArchivoProcesado(true);
       setTipoGrafico(null);
 
       alerta(
         'Archivo procesado con éxito',
-        `Evaluados: ${countAprob + countDesap}\nAprobados: ${countAprob}\nDesaprobados: ${countDesap}`
+        `Columna usada: ${resultado.columna}
+Evaluados: ${resultado.aprobados + resultado.desaprobados}
+Aprobados: ${resultado.aprobados}
+Desaprobados: ${resultado.desaprobados}`
       );
     } catch (error: any) {
       console.error('Error al procesar archivo:', error);
-      alerta('Error', `Detalle: ${error?.message || 'No se pudo leer el archivo'}`);
+      alerta('No se pudo leer el archivo', 'Prueba con el registro en Excel, CSV, Word o PDF.');
     }
   };
 
@@ -520,13 +454,13 @@ export default function NotasEstadisticasScreen() {
                 {nombreArchivo ? nombreArchivo : 'Subir archivo de notas'}
               </Text>
               <Text style={[styles.subtituloDropzone, { color: tema.textoSecundario }]}>
-                Excel (.xlsx) o CSV
+                Excel, CSV, Word o PDF
               </Text>
             </TouchableOpacity>
 
             <View style={styles.filaInput}>
               <Text style={[styles.labelInput, { color: tema.texto }]}>
-                Eleccion de fila a analizar
+                Columna de notas (opcional)
               </Text>
               <TextInput
                 style={[
@@ -538,7 +472,7 @@ export default function NotasEstadisticasScreen() {
                 ]}
                 value={filaAnalizar}
                 onChangeText={setFilaAnalizar}
-                placeholder="F2"
+                placeholder="Auto"
                 placeholderTextColor={tema.textoSecundario}
                 autoCapitalize="characters"
               />

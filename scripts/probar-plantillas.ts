@@ -12,6 +12,7 @@ import { construirHtmlDesdePlantilla } from '../src/services/plantillaPdfService
 import { analizarDocx } from '../src/utils/analizarDocx';
 import { calcularResumenUnidad } from '../src/utils/estadisticas';
 import { reemplazarMarcadores, textoUnidades } from '../src/utils/informeTexto';
+import { contarNotas, tablaDesdeArchivo } from '../src/utils/leerNotas';
 
 // ---------- mini corredor ----------
 // assert.match imprime el HTML entero al fallar: estas versiones muestran solo qué se buscaba
@@ -194,6 +195,66 @@ prueba('Word sin cabecera y en APA 7: lo reconoce y no inventa campos ni apertur
 
 prueba('Archivo que no es Word: error claro', async () => {
   await assert.rejects(analizarDocx({ texto: async () => null, base64: async () => null }), /no es un Word/);
+});
+
+// ---------- informe completo, firma y adjuntos ----------
+prueba('Sin textos escritos: conclusiones, recomendaciones y metodología salen solas', async () => {
+  const d = datos([curso('601', 'Curso Uno', [resultado('Unidad 1', 7, 3)]), curso('602', 'Curso Dos', [resultado('Unidad 1', 12, 1)])], { unidades: ['Unidad 1'] });
+  const html = await generar(unidad, d);
+  contiene(html, /CONCLUSIONES<\/h2>.*En Curso Uno \(Unidad I\) se evaluó a 10 estudiantes/s);
+  contiene(html, /RECOMENDACIONES<\/h2>.*Formular un Plan de Mejora Académica en Curso Uno/s);
+  contiene(html, /El mayor rendimiento se dio en Curso Dos/);
+  const final = await generar(finCiclo, d);
+  contiene(final, /Clases expositivas y participativas/);
+  noContiene(final + html, /\[Escribir|\[Describir/);
+});
+
+prueba('Firma a la derecha y adjuntos: se listan y la foto va como anexo', async () => {
+  const foto = join(__dirname, '../../../assets/images/fisme.png');
+  const html = await construirHtmlDesdePlantilla(finCiclo, datos([curso('601', 'Curso', [resultado('Unidad 1', 9, 1)])]), {
+    campos: { de: 'Mg. Jhosmel Villa\nDocente' },
+    firmaPosicion: 'derecha',
+    adjuntos: [
+      { nombre: 'Silabo firmado.pdf', uri: '/no/existe.pdf', esImagen: false },
+      { nombre: 'Foto de clase.png', uri: foto, esImagen: true },
+    ],
+  });
+  contiene(html, /class="firma derecha"/);
+  contiene(html, /Silabo firmado\.pdf/);
+  contiene(html, /ANEXO 1: Foto de clase\.png<\/h2><img src="data:image\/png;base64,/);
+});
+
+// ---------- lector de notas ----------
+const bytes = (texto: string) => Uint8Array.from(Buffer.from(texto, 'latin1'));
+
+prueba('Notas en CSV: usa la columna de la unidad, no la de faltas', async () => {
+  const csv = 'Código,Estudiante,I Und.,II Und.,Nro. Faltas,Nota Prom.\n1,Ana,15,12,2,14\n2,Luis,10,16,0,13\n3,Rosa,14,9,1,12\n';
+  const tabla = await tablaDesdeArchivo('notas.csv', bytes(csv));
+  assert.deepEqual(contarNotas(tabla, 'Unidad 1', 14), { aprobados: 2, desaprobados: 1, columna: 'I Und.' });
+  assert.deepEqual(contarNotas(tabla, 'Unidad 2', 14), { aprobados: 1, desaprobados: 2, columna: 'II Und.' });
+  assert.equal(contarNotas(tabla, 'Unidad 3', 14), null);
+});
+
+prueba('Notas sin encabezados: elige la columna con notas y no el correlativo', async () => {
+  const tabla = [[1, 'Ana', 15.5], [2, 'Luis', 11], [3, 'Rosa', 18], [4, 'Juan', 9]];
+  assert.deepEqual(contarNotas(tabla, 'Unidad 1', 14), { aprobados: 2, desaprobados: 2, columna: 'Notas (columna C)' });
+});
+
+prueba('Notas en PDF: arma la tabla con la posición de cada texto', async () => {
+  const celdas = [['Estudiante', 'I Und.', 'Faltas'], ['Ana Ruiz', '15', '2'], ['Luis Paz', '10,5', '0'], ['Rosa Mori', '17', '1']];
+  const flujo = celdas
+    .map((fila, i) => fila.map((t, j) => `BT /F1 10 Tf 1 0 0 1 ${60 + j * 150} ${700 - i * 20} Tm (${t}) Tj ET`).join('\n'))
+    .join('\n');
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 4 0 R >> >> >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream`,
+  ];
+  const pdf = `%PDF-1.4\n${objetos.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj`).join('\n')}\ntrailer << /Root 1 0 R >>\n%%EOF`;
+  const tabla = await tablaDesdeArchivo('registro.pdf', bytes(pdf));
+  assert.deepEqual(contarNotas(tabla, 'Unidad 1', 14), { aprobados: 2, desaprobados: 1, columna: 'I Und.' });
 });
 
 // ---------- correr ----------

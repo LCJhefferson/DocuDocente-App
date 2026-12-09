@@ -64,6 +64,8 @@ const UNIDAD = {
     { tipo: 'resultados_unidad', titulo: 'RESULTADOS DE LA [unidad]' },
     { tipo: 'evidencias', titulo: 'EVIDENCIAS REMITIDAS', texto: 'Por cada curso se adjunta en Anexos:' },
     { tipo: 'analisis', titulo: 'ANÁLISIS DE RESULTADOS' },
+    { tipo: 'resumen', titulo: 'CONCLUSIONES' },
+    { tipo: 'recomendacion', titulo: 'RECOMENDACIONES' },
     { tipo: 'cierre', titulo: '', texto: 'Es todo cuanto informo a usted, para su conocimiento y fines.\nAtentamente,' },
   ] satisfies Seccion[],
 };
